@@ -154,7 +154,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: '割り勘・立て替え精算アプリ Evere｜登録不要・無料',
 			description:
-				'162通貨対応の割り勘・精算アプリ。旅先でも、ふだんの生活でも。支払いを登録するだけで、あとはEvereが自動で精算。大切な方やグループでの利用にぜひ。',
+				'162通貨対応の割り勘・精算アプリ。旅先でも、ふだんの生活でも。支払いを登録するだけで、あとはEvereが自動で精算。レシートは撮るだけでAIが入力。大切な方やグループでの利用にぜひ。',
 		},
 		nav: { features: '機能', pricing: 'プラン', faq: 'FAQ', support: 'サポート', download: 'ダウンロード' },
 		hero: {
@@ -199,7 +199,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'まだある、便利な機能。',
 			items: [
 				{ icon: 'guest', title: 'ゲストモード', body: 'アカウント登録不要ですぐに使える' },
-				{ icon: 'receipt', title: '画像添付', body: 'レシートやお店の写真を支払いに添付' },
+				{ icon: 'scan', title: 'AIレシートスキャン', body: 'レシートを撮るだけで、店名・金額・品目を自動入力。写真の添付も' },
 				{ icon: 'category', title: 'カテゴリ管理', body: 'カテゴリを設定して支出を整理' },
 				{ icon: 'report', title: '共有機能', body: 'アプリを入れてないメンバーにも簡単に共有' },
 				{ icon: 'budget', title: '予算アラート', body: '使いすぎる前にお知らせ（Pro）' },
@@ -211,7 +211,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '使い方は、これだけ。',
 			items: [
 				{ title: 'プロジェクトを作成', body: '旅行、デート、飲み会。シーンごとに作って、メンバーを追加するだけ。' },
-				{ title: '支払いを記録', body: '支払いをかんたんに記録。通貨の指定やレシートの添付、お店のリンクをメモとして残すことも。' },
+				{ title: '支払いを記録', body: '支払いをかんたんに記録。レシートは撮るだけでAIが入力。通貨の指定やお店のリンクをメモとして残すことも。' },
 				{ title: '精算する', body: '誰にいくら払えばいいかを、Evereが自動で計算。誰の精算が済んだかは記録に残るから、返し忘れも起きません。' },
 			],
 		},
@@ -228,6 +228,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: 'プロジェクト数', free: '3個まで', pro: '無制限' },
 						{ name: '画像添付', free: '5枚', pro: '無制限' },
+						{ name: 'AIレシートスキャン', free: '月3回', pro: '無制限' },
 						{ name: 'マルチ通貨', free: true, pro: true },
 						{ name: 'メンバー招待', free: true, pro: true },
 						{ name: 'リアルタイム同期', free: true, pro: true },
@@ -292,6 +293,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Evere は無料で使えますか？',
 					a: 'はい。記録・共有・精算まで、ふだん使いに必要な機能は無料で使えます。プロジェクト数などの上限をなくしたくなったら、Proをどうぞ。',
+				},
+				{
+					q: 'レシートを読み取れますか？',
+					a: 'はい。レシートを撮るだけで、AIが店名・日付・金額・品目を読み取り、そのまま支払いとして登録できます。旅先のレシートも現地の通貨のまま読み取れて、品目ごとに誰の分かを割り当てて分けることも。Freeプランは月3回まで、Proなら回数無制限で使えます。',
 				},
 				{
 					q: 'アカウント登録は必要ですか？',
@@ -408,7 +413,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: 'Bill Splitting App — Evere | Split Expenses Free, No Sign-Up',
 			description:
-				'Evere is a bill splitting and expense sharing app. Log who paid and it works out who owes whom — across 162 currencies. Perfect for trips, housemates, and everyday IOUs. Free on iOS, no sign-up needed.',
+				'Evere is a bill splitting and expense sharing app. Log who paid and it works out who owes whom — across 162 currencies. Snap a receipt and AI fills it in. Perfect for trips, housemates, and everyday IOUs. Free on iOS, no sign-up needed.',
 		},
 		nav: { features: 'Features', pricing: 'Plans', faq: 'FAQ', support: 'Support', download: 'Download' },
 		hero: {
@@ -453,7 +458,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'The little things, covered.',
 			items: [
 				{ icon: 'guest', title: 'Guest mode', body: 'No sign-up — start using it right away' },
-				{ icon: 'receipt', title: 'Photo attachments', body: 'Attach receipts or photos to any expense' },
+				{ icon: 'scan', title: 'AI receipt scanning', body: 'Snap a receipt to fill in the store, amount, and items. Attach photos, too' },
 				{ icon: 'category', title: 'Categories', body: 'Set up categories to organize spending' },
 				{ icon: 'report', title: 'Easy sharing', body: 'Share payments with members without the app' },
 				{ icon: 'budget', title: 'Budget alerts', body: 'A heads-up before you overspend (Pro)' },
@@ -465,7 +470,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'Three steps to settled.',
 			items: [
 				{ title: 'Create a project', body: 'A trip, a flat, a night out — make a project and add your crew.' },
-				{ title: 'Log expenses', body: 'Logging an expense is simple. Add a currency, a receipt, or a note — even a link to the place you went.' },
+				{ title: 'Log expenses', body: 'Logging an expense is simple. Snap a receipt and AI fills it in. Add a currency or a note — even a link to the place you went.' },
 				{ title: 'Settle up', body: 'Evere works out exactly who pays whom. Who\u2019s paid and who hasn\u2019t is always tracked, so nothing slips through.' },
 			],
 		},
@@ -482,6 +487,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: 'Projects', free: 'Up to 3', pro: 'Unlimited' },
 						{ name: 'Photo attachments', free: '5/project', pro: 'Unlimited' },
+						{ name: 'AI receipt scanning', free: '3/month', pro: 'Unlimited' },
 						{ name: 'Multi-currency (auto rates)', free: true, pro: true },
 						{ name: 'Member invites', free: true, pro: true },
 						{ name: 'Real-time sync', free: true, pro: true },
@@ -546,6 +552,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Is Evere free?',
 					a: 'Yes — tracking, sharing, and settling are all free. Go Pro only if you want limits like the project cap removed.',
+				},
+				{
+					q: 'Can Evere scan receipts?',
+					a: 'Yes. Just take a photo of a receipt, and AI reads the store name, date, amount, and items so you can add it as an expense right away. Receipts from abroad are read in the local currency, and you can assign each item to the people who had it. The Free plan includes 3 scans a month, and Pro is unlimited.',
 				},
 				{
 					q: 'Do I need an account?',
@@ -659,7 +669,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: 'แอปหารบิล Evere | หารเงินกับเพื่อน ใช้ฟรี ไม่ต้องสมัคร',
 			description:
-				'Evere แอปหารบิลและแชร์ค่าใช้จ่าย บันทึกว่าใครจ่ายเท่าไหร่ แอปคำนวณให้ว่าใครต้องโอนให้ใคร เหมาะกับทริปเที่ยว รูมเมท และค่าใช้จ่ายประจำวัน รองรับ 162 สกุลเงิน ฟรีบน iOS ไม่ต้องสมัครสมาชิก',
+				'Evere แอปหารบิลและแชร์ค่าใช้จ่าย บันทึกว่าใครจ่ายเท่าไหร่ แอปคำนวณให้ว่าใครต้องโอนให้ใคร เหมาะกับทริปเที่ยว รูมเมท และค่าใช้จ่ายประจำวัน รองรับ 162 สกุลเงิน ถ่ายใบเสร็จแล้ว AI กรอกให้ ฟรีบน iOS ไม่ต้องสมัครสมาชิก',
 		},
 		nav: { features: 'ฟีเจอร์', pricing: 'แพลน', faq: 'FAQ', support: 'ซัพพอร์ต', download: 'ดาวน์โหลด' },
 		hero: {
@@ -704,7 +714,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'เรื่องเล็ก ๆ ก็คิดมาให้แล้ว',
 			items: [
 				{ icon: 'guest', title: 'โหมด Guest', body: 'ใช้ได้ทันที ไม่ต้องสมัครสมาชิก' },
-				{ icon: 'receipt', title: 'แนบรูปภาพ', body: 'แนบใบเสร็จหรือรูปถ่ายไว้กับรายจ่าย' },
+				{ icon: 'scan', title: 'สแกนใบเสร็จด้วย AI', body: 'ถ่ายใบเสร็จ แล้วชื่อร้าน ยอดเงิน และรายการจะถูกกรอกให้ แนบรูปได้ด้วย' },
 				{ icon: 'category', title: 'หมวดหมู่', body: 'ตั้งหมวดหมู่เพื่อจัดระเบียบรายจ่าย' },
 				{ icon: 'report', title: 'ฟีเจอร์แชร์', body: 'แชร์รายจ่ายให้เพื่อนที่ไม่มีแอปได้ง่ายๆ' },
 				{ icon: 'budget', title: 'แจ้งเตือนงบประมาณ', body: 'เตือนก่อนใช้เงินเกินงบ (Pro)' },
@@ -716,7 +726,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'ใช้งานง่ายแค่นี้เอง',
 			items: [
 				{ title: 'สร้างโปรเจกต์', body: 'ทริป ห้องแชร์ หรือปาร์ตี้ สร้างโปรเจกต์แล้วเพิ่มเพื่อนเข้ามาได้เลย' },
-				{ title: 'บันทึกรายจ่าย', body: 'บันทึกรายจ่ายได้ง่ายๆ เลือกสกุลเงิน แนบใบเสร็จ หรือจดลิงก์ร้านไว้ในโน้ตก็ได้' },
+				{ title: 'บันทึกรายจ่าย', body: 'บันทึกรายจ่ายได้ง่ายๆ ถ่ายใบเสร็จแล้ว AI กรอกให้ เลือกสกุลเงิน หรือจดลิงก์ร้านไว้ในโน้ตก็ได้' },
 				{ title: 'เคลียร์ยอด', body: 'Evere คำนวณให้ว่าใครต้องจ่ายให้ใครเท่าไหร่ ใครเคลียร์แล้วบ้างระบบบันทึกไว้ให้ จะได้ไม่มีใครลืมจ่าย' },
 			],
 		},
@@ -733,6 +743,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: 'จำนวนโปรเจกต์', free: 'สูงสุด 3', pro: 'ไม่จำกัด' },
 						{ name: 'แนบรูปภาพ', free: '5/โปรเจกต์', pro: 'ไม่จำกัด' },
+						{ name: 'สแกนใบเสร็จด้วย AI', free: '3 ครั้ง/เดือน', pro: 'ไม่จำกัด' },
 						{ name: 'หลายสกุลเงิน (อัตราอัตโนมัติ)', free: true, pro: true },
 						{ name: 'เชิญสมาชิก', free: true, pro: true },
 						{ name: 'ซิงก์เรียลไทม์', free: true, pro: true },
@@ -797,6 +808,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Evere ใช้ฟรีไหม?',
 					a: 'ใช้ฟรี ทั้งบันทึก แชร์ และเคลียร์ยอด อัปเกรด Pro เฉพาะเมื่ออยากปลดล็อกขีดจำกัด เช่น จำนวนโปรเจกต์',
+				},
+				{
+					q: 'สแกนใบเสร็จได้ไหม?',
+					a: 'ได้ แค่ถ่ายรูปใบเสร็จ AI จะอ่านชื่อร้าน วันที่ ยอดเงิน และรายการสินค้า แล้วบันทึกเป็นรายจ่ายได้ทันที ใบเสร็จจากต่างประเทศก็อ่านเป็นสกุลเงินท้องถิ่นได้ และยังกำหนดได้ว่าแต่ละรายการเป็นของใคร แผน Free ใช้ได้เดือนละ 3 ครั้ง ส่วน Pro ใช้ได้ไม่จำกัด',
 				},
 				{
 					q: 'ต้องสมัครสมาชิกไหม?',
@@ -910,7 +925,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: '더치페이·엔빵 정산 앱 Evere | 무료·가입 불필요',
 			description:
-				'더치페이·정산 앱 Evere. 누가 얼마 냈는지만 기록하면 "누가 누구에게 얼마"를 자동 계산. 여행 더치페이도 일상 정산도 이 앱 하나로. 162개 통화 지원, 가입 불필요, iOS 무료.',
+				'더치페이·정산 앱 Evere. 누가 얼마 냈는지만 기록하면 "누가 누구에게 얼마"를 자동 계산. 여행 더치페이도 일상 정산도 이 앱 하나로. 162개 통화 지원, 영수증은 찍기만 하면 AI가 입력, 가입 불필요, iOS 무료.',
 		},
 		nav: { features: '기능', pricing: '플랜', faq: 'FAQ', support: '지원', download: '다운로드' },
 		hero: {
@@ -955,7 +970,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '작은 것까지 챙겼습니다.',
 			items: [
 				{ icon: 'guest', title: '게스트 모드', body: '계정 등록 없이 바로 사용 가능' },
-				{ icon: 'receipt', title: '이미지 첨부', body: '영수증이나 가게 사진을 지출에 첨부' },
+				{ icon: 'scan', title: 'AI 영수증 스캔', body: '영수증을 찍기만 하면 상호명·금액·품목을 자동 입력. 사진 첨부도' },
 				{ icon: 'category', title: '카테고리 관리', body: '카테고리를 설정해 지출 정리' },
 				{ icon: 'report', title: '공유 기능', body: '앱이 없는 멤버에게도 간편하게 지출 공유' },
 				{ icon: 'budget', title: '예산 알림', body: '예산 초과 전에 미리 알림 (Pro)' },
@@ -967,7 +982,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '사용법은 이게 전부입니다.',
 			items: [
 				{ title: '프로젝트 만들기', body: '여행, 자취방, 회식. 상황별로 프로젝트를 만들고 멤버를 추가하면 끝.' },
-				{ title: '지출 기록', body: '지출 기록은 간단해요. 통화 선택, 영수증 첨부, 가게 링크를 메모로 남기는 것도.' },
+				{ title: '지출 기록', body: '지출 기록은 간단해요. 영수증은 찍기만 하면 AI가 입력. 통화 선택, 가게 링크를 메모로 남기는 것도.' },
 				{ title: '정산하기', body: '누가 누구에게 얼마를 내면 되는지 Evere가 자동으로 계산. 누가 정산했는지 기록에 남으니 갚는 걸 깜빡할 일도 없어요.' },
 			],
 		},
@@ -984,6 +999,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: '프로젝트 수', free: '최대 3개', pro: '무제한' },
 						{ name: '이미지 첨부', free: '5장/PJ', pro: '무제한' },
+						{ name: 'AI 영수증 스캔', free: '월 3회', pro: '무제한' },
 						{ name: '멀티 통화(자동 환율)', free: true, pro: true },
 						{ name: '멤버 초대', free: true, pro: true },
 						{ name: '실시간 동기화', free: true, pro: true },
@@ -1048,6 +1064,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Evere는 무료인가요?',
 					a: '네. 기록·공유·정산까지 평소 쓰는 기능은 모두 무료입니다. 프로젝트 수 같은 제한을 없애고 싶을 때만 Pro를 쓰세요.',
+				},
+				{
+					q: '영수증을 스캔할 수 있나요?',
+					a: '네. 영수증을 찍기만 하면 AI가 상호명·날짜·금액·품목을 읽어, 그대로 지출로 등록할 수 있어요. 여행지의 영수증도 현지 통화 그대로 읽고, 품목마다 누구 몫인지 지정해서 나눌 수도 있어요. Free 플랜은 월 3회까지, Pro는 무제한으로 이용할 수 있어요.',
 				},
 				{
 					q: '회원가입이 필요한가요?',
@@ -1161,7 +1181,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: 'AA制分账App Evere｜多人记账、自动结算，免注册免费使用',
 			description:
-				'AA制分账·结算应用 Evere。只需记下谁付了多少，自动算清"谁该给谁多少"。旅行分账、合租记账都能用。支持 162 种货币，免注册，iOS 免费下载。',
+				'AA制分账·结算应用 Evere。只需记下谁付了多少，自动算清"谁该给谁多少"。旅行分账、合租记账都能用。支持 162 种货币，拍下收据即可由 AI 自动填写，免注册，iOS 免费下载。',
 		},
 		nav: { features: '功能', pricing: '方案', faq: '常见问题', support: '支持', download: '下载' },
 		hero: {
@@ -1206,7 +1226,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '细节，也都想到了。',
 			items: [
 				{ icon: 'guest', title: '访客模式', body: '无需注册账号，立即可用' },
-				{ icon: 'receipt', title: '图片附件', body: '把收据或店铺照片附在支出里' },
+				{ icon: 'scan', title: 'AI 扫描收据', body: '拍下收据，自动填写店名、金额和品项。也能附加照片' },
 				{ icon: 'category', title: '分类管理', body: '设置分类整理支出' },
 				{ icon: 'report', title: '共享功能', body: '没装应用的成员也能轻松共享支出' },
 				{ icon: 'budget', title: '预算提醒', body: '超支之前，提前提醒（Pro）' },
@@ -1218,7 +1238,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '用法就这么简单。',
 			items: [
 				{ title: '创建项目', body: '旅行、合租、聚餐，按场景建项目、拉人进来就行。' },
-				{ title: '记录支出', body: '记一笔很轻松。选货币、附收据，还能把店铺链接记在备注里。' },
+				{ title: '记录支出', body: '记一笔很轻松。拍下收据，AI 自动填写。选货币，还能把店铺链接记在备注里。' },
 				{ title: '结算', body: '谁该给谁多少，Evere 自动算好。谁结清了都有记录，再也不会漏还钱。' },
 			],
 		},
@@ -1235,6 +1255,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: '项目数量', free: '最多3个', pro: '无限制' },
 						{ name: '图片附件', free: '5张/项目', pro: '无限制' },
+						{ name: 'AI 扫描收据', free: '每月3次', pro: '无限制' },
 						{ name: '多币种（自动汇率）', free: true, pro: true },
 						{ name: '邀请成员', free: true, pro: true },
 						{ name: '实时同步', free: true, pro: true },
@@ -1299,6 +1320,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Evere 是免费的吗？',
 					a: '免费。记录、共享、结算这些日常功能全部免费，想解除项目数量等限制时再升级 Pro。',
+				},
+				{
+					q: '可以扫描收据吗？',
+					a: '可以。只要拍下收据，AI 就会读取店名、日期、金额和品项，直接记录为支出。旅行时的收据也能按当地货币读取，还可以为每个品项指定由谁承担。免费方案每月可用 3 次，Pro 不限次数。',
 				},
 				{
 					q: '需要注册账号吗？',
@@ -1412,7 +1437,7 @@ export const lp: Record<LpLocale, LpDict> = {
 		meta: {
 			title: '分帳 App Evere｜旅遊、聚餐自動分帳，免註冊免費使用',
 			description:
-				'分帳·結算 App Evere。只要記下誰付了多少，自動算清「誰該給誰多少」。旅行分帳、合租記帳都好用。支援 162 種貨幣，免註冊，iOS 免費下載。',
+				'分帳·結算 App Evere。只要記下誰付了多少，自動算清「誰該給誰多少」。旅行分帳、合租記帳都好用。支援 162 種貨幣，拍下收據即可由 AI 自動填寫，免註冊，iOS 免費下載。',
 		},
 		nav: { features: '功能', pricing: '方案', faq: '常見問題', support: '支援', download: '下載' },
 		hero: {
@@ -1457,7 +1482,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '細節，也都想到了。',
 			items: [
 				{ icon: 'guest', title: '訪客模式', body: '不需註冊帳號，立即可用' },
-				{ icon: 'receipt', title: '圖片附件', body: '把收據或店家照片附在支出裡' },
+				{ icon: 'scan', title: 'AI 掃描收據', body: '拍下收據，自動填寫店名、金額和品項。也能附加照片' },
 				{ icon: 'category', title: '分類管理', body: '設定分類整理支出' },
 				{ icon: 'report', title: '共享功能', body: '沒裝 App 的成員也能輕鬆共享支出' },
 				{ icon: 'budget', title: '預算提醒', body: '超支之前，先提醒你（Pro）' },
@@ -1469,7 +1494,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '用法就這麼簡單。',
 			items: [
 				{ title: '建立專案', body: '旅行、合租、聚餐，按情境建專案、拉人進來就行。' },
-				{ title: '記錄支出', body: '記一筆很輕鬆。選貨幣、附收據，還能把店家連結記在備註裡。' },
+				{ title: '記錄支出', body: '記一筆很輕鬆。拍下收據，AI 自動填寫。選貨幣，還能把店家連結記在備註裡。' },
 				{ title: '結算', body: '誰該給誰多少，Evere 自動算好。誰結清了都有記錄，再也不會漏還錢。' },
 			],
 		},
@@ -1486,6 +1511,7 @@ export const lp: Record<LpLocale, LpDict> = {
 					rows: [
 						{ name: '專案數量', free: '最多3個', pro: '無限制' },
 						{ name: '圖片附件', free: '5張/專案', pro: '無限制' },
+						{ name: 'AI 掃描收據', free: '每月3次', pro: '無限制' },
 						{ name: '多幣別（自動匯率）', free: true, pro: true },
 						{ name: '邀請成員', free: true, pro: true },
 						{ name: '即時同步', free: true, pro: true },
@@ -1550,6 +1576,10 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					q: 'Evere 是免費的嗎？',
 					a: '免費。記錄、共享、結算這些日常功能全部免費，想解除專案數量等限制時再升級 Pro。',
+				},
+				{
+					q: '可以掃描收據嗎？',
+					a: '可以。只要拍下收據，AI 就會讀取店名、日期、金額和品項，直接記錄為支出。旅行時的收據也能按當地貨幣讀取，還可以為每個品項指定由誰負擔。免費方案每月可使用 3 次，Pro 不限次數。',
 				},
 				{
 					q: '需要註冊帳號嗎？',
