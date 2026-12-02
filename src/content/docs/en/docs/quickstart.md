@@ -32,7 +32,7 @@ The base currency can no longer be changed once you log the first expense. Becau
 
 ## Step 3: Log an expense
 
-Log expenses from the "Add" tab.
+Tap "**+**" at the bottom of the screen and choose "**Add manually**" to log an expense.
 
 1. Enter the **amount** and **currency**.
 2. Choose the **payer** (who paid).
@@ -40,6 +40,10 @@ Log expenses from the "Add" tab.
 4. Optionally add a category, title, date, memo, and receipt image.
 
 Use "Add another" to record several expenses in a row.
+
+:::tip
+If you have a receipt, tap "+" and choose "**Scan receipt**." Just take a photo, and the store name, date, amount, and items are filled in for you. You can also assign each item to the people who had it ([Scanning a receipt](/en/docs/expenses/#scanning-a-receipt)).
+:::
 
 ## Step 4: Check the settlement status
 

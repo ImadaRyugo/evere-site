@@ -1,6 +1,6 @@
 ---
 title: 🧰 Handy features
-description: Categories, budgets (Pro), notifications, and offline (Pro) — features that make Evere more convenient day to day.
+description: Categories, budgets (Pro), notifications, offline (Pro), and appearance — features that make Evere more convenient day to day.
 sidebar:
   label: 🧰 Handy features
   order: 9
@@ -49,3 +49,7 @@ You can log expenses even without a connection, and they **sync automatically** 
 :::note
 Offline use is a Pro feature. Note that some actions — creating or deleting a project, creating an invite link, changing settlement status, and managing your plan — can only be done while online.
 :::
+
+## Appearance
+
+In the Settings tab, choose **Automatic, Light, or Dark** under "**Appearance**." With Automatic, Evere switches between light and dark to match your iPhone's settings.

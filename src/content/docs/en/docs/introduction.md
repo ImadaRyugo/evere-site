@@ -19,17 +19,17 @@ Keep these four ideas in mind and everything else falls into place.
 - **Members** — the people who share a project. People with the app can join via an invite link; people without it can be added by name.
 - **Settlement** — Evere automatically works out "who pays whom, and how much." Just keep logging expenses and you can check the settlement status anytime.
 
-## Screen layout (5 tabs)
+## Screen layout (4 tabs and "+")
 
-There are 5 tabs at the bottom of Evere.
+At the bottom of Evere there are 4 tabs and a "+" for logging expenses. Evere opens to the "Expenses" tab.
 
 | Tab | Role |
 | --- | --- |
 | **Projects** | List, create, switch, and configure projects |
 | **Expenses** | The list of expenses in the active project |
-| **Add** | Log an expense |
 | **Settlement** | The "who pays whom" result and settlement status |
 | **Settings** | Account, plan, currency, notifications, and more |
+| **+** | Log an expense (choose "Scan receipt" or "Add manually") |
 
 The Expenses and Settlement tabs show the **currently active project**. Select a different project in the Projects tab to switch what they display.
 

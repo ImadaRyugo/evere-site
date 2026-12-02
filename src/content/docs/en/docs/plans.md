@@ -14,6 +14,7 @@ Evere is free, and the essentials for splitting bills are all available. When yo
 | --- | --- | --- |
 | Number of projects | Up to 3 | Unlimited |
 | Receipt images | 5 per project | Unlimited |
+| Receipt scanning (AI) | 3 per month | Unlimited |
 | Multiple currencies & auto-conversion | ✓ | ✓ |
 | Member invites & real-time sync | ✓ | ✓ |
 | Manual exchange rate | — | ✓ |
@@ -40,6 +41,13 @@ An expense with an **unconfirmed exchange rate** is excluded from the settlement
 ### I can't add an expense
 
 The project may be marked as **settled**. Unsettle it from the project list to add expenses again.
+
+### A receipt can't be scanned
+
+- Retake the photo in a bright place, in focus, with the whole receipt inside the frame. Scans that couldn't read the receipt don't count toward the Free plan's limit.
+- Receipt scanning needs an internet connection.
+- The Free plan includes 3 scans a month. If you've used this month's scans, add the expense manually, or upgrade to Pro for unlimited scans.
+- If you've scanned too many times in a short period, wait a while and try again.
 
 ### I can't change the base currency
 
