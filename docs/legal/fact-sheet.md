@@ -1,6 +1,6 @@
 # Evere Privacy Policy - Fact Sheet
 
-**最終更新**: 2025-02-03
+**最終更新**: 2026-12-03（1.6 レシートの読み取り・3.8 Google Gemini API を追加。それ以外の節は 2025-02-03 の調査のまま。10 の TODO を参照）
 **調査対象**: `/Users/imada/projects/evere/app/apps/mobile`
 
 ---
@@ -39,6 +39,8 @@
   - 分割金額・比率
   - レシート画像（任意）
   - 精算状態
+  - 内訳（小計とチップ・税金・サービス料・手数料。`expenses.breakdown`）
+  - レシートの品目と品目ごとの割り当て（`expenses.itemization`。レシートの読み取りで登録した支出のみ。1.6 参照）
 
 **保存先**: Supabase Postgres (`projects`, `expenses`, `expense_splits`, `members` テーブル)
 
@@ -68,6 +70,22 @@
 - **AsyncStorage（端末内）**:
   - 認証セッション（Supabase Auth）
 
+### 1.6 レシートの読み取り（アプリ 1.1.4〜）
+- **送信するもの**（Supabase Edge Function `receipt-scan` 経由で Google の Gemini API へ）:
+  - 撮影・選択したレシートの写真（長辺 1600px の JPEG に縮小したもの）。写真に写っている店名・品目・金額なども含まれる
+  - 読み取った支出を分類するためのカテゴリ名（プロジェクトのカテゴリの id と表示名、最大 100 件）
+- **同意**: 初めて読み取りの画面を開いたときに、送信先（Google の AI）・送るもの・保存しないことを説明し、「同意して続ける」を押すまでカメラも写真の選択も出さない。同意はユーザーごとに端末内（AsyncStorage）に記録
+- **保存しないもの**: 送信した写真と読み取り結果はサーバーに保存しない。端末に一時保存した写真は読み取り後に削除
+- **保存するもの**:
+  - ユーザーが登録した支出（店名・日付・金額など）と、品目・品目ごとの割り当て（`expenses.itemization`）
+  - 「支出にレシートの画像を添付する」を選んだ場合の写真（1.3 と同じ扱い）
+  - 読み取りの記録（`receipt_scans` テーブル: ユーザーID・状態（pending / counted / not_counted）・日時）。アカウント削除で消える（`ON DELETE CASCADE`）
+- **回数の制限**: Free は月 3 回（合計が読めたときだけ数える。月の区切りは UTC）。Pro は回数制限なし。費用の暴走防止のため、Free は読めなかった分も含めて月 15 回までの試行制限あり
+- **利用できるユーザー**: ゲスト（匿名認証）を含むログイン中のユーザー（Edge Function は JWT の検証のみで、匿名ユーザーを除外していない）
+- **オフライン**: 使えない（インターネット接続が必要）
+
+**実装**: `supabase/functions/receipt-scan/`、`supabase/migrations/20261102132320_add_receipt_scans.sql`・`20261103152858_receipt_scan_pro_testing_no_limit.sql`・`20261110164551_add_expense_itemization.sql`、`apps/mobile/lib/api/receiptScan.ts`、`apps/mobile/lib/receipt/aiConsent.ts`
+
 ---
 
 ## 2. データの利用目的
@@ -96,7 +114,12 @@
    - RevenueCat によるアプリ内課金（Pro 機能）
    - （注: 現在APIキーがプレースホルダーのため、実際の運用開始前に要確認）
 
-6. **広告配信**:
+6. **レシートの読み取り**:
+   - レシートの写真から店名・日付・金額・品目などを読み取り、支出の入力を補助する
+   - 品目ごとの割り勘を計算し、登録後に割り当てを直せるようにする（`itemization`）
+   - Free プランの回数を管理する（`receipt_scans`）
+
+7. **広告配信**:
    - Google AdMob（バナー広告、インタースティシャル広告）
    - コンテンツレーティング: G（全年齢対象）
 
@@ -150,6 +173,14 @@
 - **Apple** (Sign in with Apple)
 - **Google** (Google Sign-In)
 
+### 3.8 AI（レシートの読み取り）
+- **Google Gemini API**:
+  - モデル: `gemini-3.1-flash-lite`
+  - アクセス方法: Supabase Edge Function 経由（APIキーはサーバーの秘密の値。アプリには入れていない）
+  - 送信データ: 1.6 の「送信するもの」
+  - 有料の API を利用（コード上のコメント: 送った写真は学習に使われない）。Google 側の取り扱いの詳細は Google の規約による
+  - 役割: レシートの読み取り
+
 ---
 
 ## 4. データ保持・削除
@@ -165,6 +196,7 @@
 - **アカウント削除機能**: 未確認（TODO: 実装状況を確認）
 - **プロジェクト削除**: 未確認（TODO: 実装状況を確認）
 - **レシート画像削除**: 実装済み（`deleteExpenseImage` 関数）
+- **レシートの読み取りの記録**（`receipt_scans`）: アカウントを削除するまで保持（`auth.users` の削除で CASCADE）
 
 ---
 
@@ -243,6 +275,9 @@
 5. **RevenueCat の運用状況**: APIキーがプレースホルダーのため、実際の運用開始時期を確認
 6. **App Store / Google Play のプライバシー質問票**: 登録時に追加で必要な情報があるか？
 
+7. **この Fact Sheet の 1.6・3.8 以外の節の再調査**（2026-12-03 時点で未実施）: プライバシーポリシー本文（2026-11-06 改定）には、AdMob の削除、PostHog（分析）・Chatwoot（問い合わせ）・Resend（認証メール）、最終利用日時とタイムゾーンの記録が反映されているが、この Fact Sheet の 2〜8 節は 2025-02-03 の調査のまま。コードから確認し直して更新する
+8. **Pro のレシート読み取りの 24 時間 50 回の制限**: `20261103152858_receipt_scan_pro_testing_no_limit.sql` でテスト期間中として外されている。戻すかどうかをアプリ側で決めたら 1.6 を更新する
+
 ### プレースホルダー（本文では使用禁止）
 - `[support_email]`: サポートメールアドレス
 - `[business_name]`: 事業者名（個人/法人）
@@ -265,6 +300,9 @@
 - `apps/mobile/lib/auth/`: 認証関連
 - `apps/mobile/app/(auth)/sign-in.tsx`: サインイン画面
 - `apps/mobile/app/(auth)/link-email.tsx`: メール昇格画面
+- `supabase/functions/receipt-scan/`: レシートの読み取り（Gemini API の呼び出し・回数の管理）
+- `apps/mobile/lib/receipt/aiConsent.ts`: レシートの読み取りの AI 送信の同意
+- `apps/mobile/lib/api/receiptScan.ts`: 読み取り用の写真の縮小・送信・一時ファイルの削除
 
 ---
 
