@@ -3,7 +3,7 @@ title: Terms of Service
 description: Terms of Service for Evere App
 ---
 
-**Last Updated**: February 3, 2025
+**Last Updated**: December 3, 2026
 
 Thank you for using Evere ("the Service"). These Terms of Service ("Terms") govern your use of the Service. Please read these Terms carefully before using the Service.
 
@@ -16,9 +16,10 @@ By using the Service, you agree to be bound by these Terms. If you do not agree 
 The Service is a mobile application designed to help couples and groups manage bill splitting and settlements. The Service provides:
 
 - Project creation and management
-- Payment recording and splitting (equal, ratio, manual)
+- Payment recording and splitting (equal, ratio, manual, by item)
 - Multi-currency support with exchange rate conversion
 - Receipt image attachments
+- AI receipt scanning
 - Project member invitation and sharing
 - Settlement status management
 
