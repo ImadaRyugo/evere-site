@@ -64,7 +64,7 @@ If the receipt's currency isn't one of the project's currencies, you can still a
 
 ### Splitting by item
 
-For expenses added from a receipt, you can assign **each item to the people who had it**. On the review screen, under "**Split**," choose "**By item**."
+For expenses added from a receipt, you can assign **each item to the people who had it**. On the review screen, under "**Split**," choose "**By item**." Splitting by item is a Pro feature.
 
 - Choose a member at the bottom, then tap their items (tap again to remove).
 - Items tapped with "Everyone" selected are split equally among everyone.
@@ -90,7 +90,7 @@ The scan screen shows how many scans you have left this month. Scans that couldn
 
 ## Split modes
 
-Choose how an expense is split among members, from three modes. Expenses added from a receipt can also be split [by item](#splitting-by-item).
+Choose how an expense is split among members, from three modes. Expenses added from a receipt can also be split [by item](#splitting-by-item) (Pro).
 
 ### Equal
 

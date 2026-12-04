@@ -17,6 +17,7 @@ Evere is free, and the essentials for splitting bills are all available. When yo
 | Receipt scanning (AI) | 3 per month | Unlimited |
 | Multiple currencies & auto-conversion | ✓ | ✓ |
 | Member invites & real-time sync | ✓ | ✓ |
+| Split by item | — | ✓ |
 | Manual exchange rate | — | ✓ |
 | Budgets & threshold alerts | — | ✓ |
 | Offline | — | ✓ |

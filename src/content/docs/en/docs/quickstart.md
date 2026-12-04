@@ -42,7 +42,7 @@ Tap "**+**" at the bottom of the screen and choose "**Add manually**" to log an 
 Use "Add another" to record several expenses in a row.
 
 :::tip
-If you have a receipt, tap "+" and choose "**Scan receipt**." Just take a photo, and the store name, date, amount, and items are filled in for you. You can also assign each item to the people who had it ([Scanning a receipt](/en/docs/expenses/#scanning-a-receipt)).
+If you have a receipt, tap "+" and choose "**Scan receipt**." Just take a photo, and the store name, date, amount, and items are filled in for you. With Pro, you can also assign each item to the people who had it ([Scanning a receipt](/en/docs/expenses/#scanning-a-receipt)).
 :::
 
 ## Step 4: Check the settlement status
