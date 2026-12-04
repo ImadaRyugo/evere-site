@@ -50,7 +50,13 @@ const anchor = (id: string) => (isHome ? `#${id}` : `/${locale}/#${id}`);
 			</div>
 		</div>
 		<div class="lp-footer-bottom">
-			<small>© {year} Evere</small>
+			<div class="lp-footer-legal">
+				<small>© {year} Evere</small>
+				<!-- アプリのタブバーのアイコン（スマホのモックで使用）。CC BY 4.0 なので作者とライセンスを表記する（アプリの設定画面と同じ文言） -->
+				<small class="lp-footer-credit">
+					Tab icons: Solar Icons by 480 Design (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>)
+				</small>
+			</div>
 			<div class="actions">
 				<LpThemeToggle />
 				<LpLangSwitcher locale={locale} label={dict.footer.language} up />

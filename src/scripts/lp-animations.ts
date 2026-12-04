@@ -12,6 +12,24 @@ let initialized = false;
 // 起動演出の完了後に再生するヒーロー導入タイムライン（initStoryが構築）
 let heroIntro: gsap.core.Timeline | null = null;
 
+/**
+ * スマホのモックの下のタブバーの名前を、タブの幅に収まるよう縮める（アプリの adjustsFontSizeToFit・minimumFontScale 0.8 と同じ）。
+ * それでも入らない名前は、CSS で末尾を「…」にする
+ */
+function fitTabLabels(): void {
+	const fit = () => {
+		document.querySelectorAll<HTMLElement>('.lpt-label').forEach((label) => {
+			label.style.fontSize = '';
+			const base = parseFloat(getComputedStyle(label).fontSize);
+			if (label.scrollWidth <= label.clientWidth) return;
+			const scale = Math.max(0.8, label.clientWidth / label.scrollWidth);
+			label.style.fontSize = `${(base * scale).toFixed(2)}px`;
+		});
+	};
+	fit();
+	document.fonts?.ready.then(fit);
+}
+
 export function initLp(): void {
 	if (initialized) return;
 	initialized = true;
@@ -20,6 +38,7 @@ export function initLp(): void {
 
 	const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+	fitTabLabels();
 	initNav();
 
 	if (reduceMotion) {
@@ -237,7 +256,9 @@ function initStory(): void {
 	const viewExpenses = document.querySelector<HTMLElement>('[data-phone-view="expenses"]');
 	const viewSettle = document.querySelector<HTMLElement>('[data-phone-view="settlement"]');
 	const toast = document.querySelector<HTMLElement>('[data-phone-toast]');
+	// 下のタブバー（プロジェクト・支出・精算・設定）と、選んでいるタブの後ろの帯
 	const tabs = gsap.utils.toArray<HTMLElement>('[data-phone-tab]');
+	const tabPill = document.querySelector<HTMLElement>('[data-phone-tab-pill]');
 
 	/* --- 導入（ロード時のヒーロー出現） ---
 	   起動演出（initLaunch）実行時はフォンの登場をそちらに任せ、
@@ -435,21 +456,16 @@ function initStory(): void {
 		});
 	}
 
-	// S0 → S1: 記録（カードが積まれる）
 	// S0 → S1: ヒーローのプロジェクト一覧から、選択中のプロジェクト（1つ目）の支出一覧へ。
 	// レシートの読み取りがあるときは、読み取りの画面が全体を覆ってから裏で切り替える（一覧を挟まずにプロジェクト一覧 → 撮影へ）
 	const projectsView = phone.querySelector<HTMLElement>('[data-phone-projects]');
 	const toExpenses = (target: gsap.core.Timeline, at: number, duration: number) => {
 		if (!projectsView || !tabs[0] || !tabs[1]) return;
 		target.to(projectsView, { autoAlpha: 0, duration }, at);
-		target.to(tabs[0], { opacity: 0.5, duration }, at);
-		target.to(tabs[1], { opacity: 1, duration }, at);
-		const icon0 = tabs[0].querySelector('svg');
-		const icon1 = tabs[1].querySelector('svg');
-		if (icon0 && icon1) {
-			target.set(icon0, { strokeWidth: 2 }, at);
-			target.set(icon1, { strokeWidth: 2.5 }, at);
-		}
+		// タブバー: 選んでいるタブを支出へ（アイコンが塗りに。後ろの帯はタブ 1 つ分右へ）
+		target.to(tabs[0], { '--on': 0, duration }, at);
+		target.to(tabs[1], { '--on': 1, duration }, at);
+		if (tabPill) target.to(tabPill, { xPercent: 100, duration }, at);
 	};
 	if (!scan) toExpenses(tl, 0.42, 0.35);
 	swapScene(0, 1, 0.9);
@@ -652,10 +668,13 @@ function initStory(): void {
 		tl.to(viewExpenses, { autoAlpha: 0, x: -16, duration: 0.4 }, 6.3 + SHIFT);
 		tl.fromTo(viewSettle, { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.5 }, 6.55 + SHIFT);
 	}
-	if (tabs[1] && tabs[3]) {
-		// 支出のタブを選んだ状態にするのは読み取りのタイムライン（toExpenses）なので、戻したときの値を 1 に決めておく
-		tl.fromTo(tabs[1], { opacity: 1 }, { opacity: 0.5, duration: 0.25, immediateRender: false }, 6.4 + SHIFT);
-		tl.to(tabs[3], { opacity: 1, duration: 0.25 }, 6.55 + SHIFT);
+	if (tabs[1] && tabs[2]) {
+		// 支出のタブを選んだ状態にするのは読み取りのタイムライン（toExpenses）なので、戻したときの値を決めておく
+		tl.fromTo(tabs[1], { '--on': 1 }, { '--on': 0, duration: 0.3, immediateRender: false }, 6.4 + SHIFT);
+		tl.fromTo(tabs[2], { '--on': 0 }, { '--on': 1, duration: 0.3, immediateRender: false }, 6.4 + SHIFT);
+		if (tabPill) {
+			tl.fromTo(tabPill, { xPercent: 100 }, { xPercent: 200, duration: 0.35, ease: 'power2.inOut', immediateRender: false }, 6.4 + SHIFT);
+		}
 	}
 	// サマリーの数値カウントアップ（精算状況の%と同じ増え方で、少しだけ先行して上から流す）
 	summaryCounters.forEach(({ el, target, format }) => {

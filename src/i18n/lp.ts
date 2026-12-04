@@ -136,7 +136,8 @@ export interface LpDict {
 		toast: { title: string; body: string; time: string };
 		/** ストーリーS1のレシートの読み取り画面の文言（アプリの app/i18n/locales/*.json と同じ文言） */
 		scan: Record<'title' | 'confirmTitle' | 'retake' | 'fromLibrary' | 'manual' | 'hintOk' | 'reading' | 'merchant' | 'paidDate' | 'project' | 'category' | 'splitBy' | 'equal' | 'byItem' | 'total' | 'taxIncluded' | 'payer' | 'members', string>;
-		tabs: [string, string, string, string, string];
+		/** 下のタブバーの 4 つ（プロジェクト・支出・精算・設定）。追加は右の「＋」で、名前は出さない */
+		tabs: [string, string, string, string];
 		settle: {
 			summary: string;
 			totalCount: string;
@@ -426,7 +427,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: '支払い者',
 				members: 'メンバー',
 			},
-			tabs: ['プロジェクト', '支出', '追加', '精算', '設定'],
+			tabs: ['プロジェクト', '支出', '精算', '設定'],
 			settle: {
 				summary: 'サマリー',
 				totalCount: '総支払い数',
@@ -723,7 +724,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: 'Paid by',
 				members: 'Members',
 			},
-			tabs: ['Projects', 'Expenses', 'Add', 'Settle Up', 'Settings'],
+			tabs: ['Projects', 'Expenses', 'Settle Up', 'Settings'],
 			settle: {
 				summary: 'Summary',
 				totalCount: 'Total payments',
@@ -1019,7 +1020,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: 'ผู้จ่าย',
 				members: 'สมาชิก',
 			},
-			tabs: ['โปรเจกต์', 'ค่าใช้จ่าย', 'เพิ่ม', 'ชำระบัญชี', 'ตั้งค่า'],
+			tabs: ['โปรเจกต์', 'ค่าใช้จ่าย', 'ชำระบัญชี', 'ตั้งค่า'],
 			settle: {
 				summary: 'สรุป',
 				totalCount: 'จำนวนรายการจ่าย',
@@ -1315,7 +1316,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: '지불자',
 				members: '멤버',
 			},
-			tabs: ['프로젝트', '지출', '추가', '정산', '설정'],
+			tabs: ['프로젝트', '지출', '정산', '설정'],
 			settle: {
 				summary: '요약',
 				totalCount: '총 지출 수',
@@ -1611,7 +1612,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: '支付者',
 				members: '成员',
 			},
-			tabs: ['项目', '支出', '添加', '结算', '设置'],
+			tabs: ['项目', '支出', '结算', '设置'],
 			settle: {
 				summary: '摘要',
 				totalCount: '总支出数',
@@ -1907,7 +1908,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				payer: '支付者',
 				members: '成員',
 			},
-			tabs: ['專案', '支出', '新增', '結算', '設置'],
+			tabs: ['專案', '支出', '結算', '設定'],
 			settle: {
 				summary: '摘要',
 				totalCount: '總支出數',
