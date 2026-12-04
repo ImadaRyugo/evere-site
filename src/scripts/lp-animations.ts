@@ -26,6 +26,7 @@ export function initLp(): void {
 		document.documentElement.classList.remove('lp-launching');
 		document.querySelector('[data-launch]')?.remove();
 		initSplitDemo(true);
+		initScanDemo(true);
 		showEverything();
 		return;
 	}
@@ -34,6 +35,7 @@ export function initLp(): void {
 	initStory();
 	initLaunch();
 	initSplitDemo(false);
+	initScanDemo(false);
 	initParticles();
 	initBigWords();
 	initReveals();
@@ -366,7 +368,27 @@ function initStory(): void {
 		fitPhone();
 	});
 
-	/* --- マスタータイムライン（スクラブ） --- */
+	/* --- マスタータイムライン（スクラブ） ---
+	   レシートの読み取りは 2 つの場面に分ける。S1「撮るだけ」= 撮る〜AI の光、S1b「AI がそのまま記録」= プリンター〜一覧へ。
+	   読み取りは別のタイムライン（scanTl）で、進み具合 = 「時間で自動に進んだ分」と「スクロールした分」の大きいほう。
+	   止まっていれば自動で流れ、スクロールし続ければ早送りになる（飛ばさない）。時間は場面の中では前にしか進まない。
+	   S1 より上へ戻ったら最初へ、共有の場面へ進んだら最後へ。
+	   S2 以降は SHIFT だけ後ろへずらし、スクロールの量も同じ割合で増やす（ほかのシーンの速さは変えない） */
+	const scan = phone.querySelector<HTMLElement>('[data-phone-scan]');
+	const scanTarget = phone.querySelector<HTMLElement>('[data-scan-target]');
+	// SP はフォンが下から上がってくる途中（〜2.1）なので、上がりきる頃から始める
+	const SCAN_AT = isMobile ? 1.9 : 1.3;
+	const SPLIT_AT = 4.3; // S1 → S1b（読み取りのタイムラインでは SCAN_SPLIT）
+	// 共有の場面へ進むのは 3.5 + SHIFT（S1b の長さ = SHIFT - 0.8）。
+	// S1b はレシートが閉じたら動くものがないので、閉じてから共有までのスクロールの量を PC と SP でそろえる
+	// （SP は同じ長さを進めるのに PC の約 1.5 倍スクロールが要るので、そのぶん短く: PC 2.4 / SP 1.8）
+	const SHIFT = scan ? (isMobile ? 2.6 : 3.2) : 0;
+	const BASE_LEN = 9.8;
+	const SCAN_SPLIT = 3.5; // プリンターが降りてくるところ
+	const SCAN_SPEED = 1.5; // 自動で進む速さ（1 = アプリと同じ）
+	let scanTl: gsap.core.Timeline | null = null;
+	let storyT = 0; // スクロール位置をマスタータイムラインの時間に直したもの（scrub の遅れなし）
+	const scrollPercent = Math.round(((isMobile ? 500 : 340) * (BASE_LEN + SHIFT)) / BASE_LEN);
 	const tl = gsap.timeline({
 		defaults: { ease: 'power2.out' },
 		scrollTrigger: {
@@ -374,14 +396,18 @@ function initStory(): void {
 			start: 'top top',
 			// SPはスワイプでスクロール速度が速く、シーンが一瞬で切り替わってしまうため
 			// 必要なスクロール量を1.5倍にして各アニメーションを見せる時間を確保する
-			end: isMobile ? '+=500%' : '+=340%',
+			// （S1 が短かったときは SP 500%・PC 340%。S1 を伸ばした分を同じ割合で足す）
+			end: `+=${scrollPercent}%`,
 			pin: true,
 			scrub: 0.6,
 			anticipatePin: 1,
 			invalidateOnRefresh: true,
 			onUpdate: (self) => {
 				// シーン進行ドット
-				const idx = Math.min(3, Math.floor(self.progress * 4.2));
+				const t = self.progress * tl.duration();
+				storyT = t;
+				const steps = scan ? [1.2, SPLIT_AT + 0.3, 3.8 + SHIFT, 6.2 + SHIFT] : [1.2, 3.8, 6.2];
+				const idx = steps.filter((s) => t >= s).length;
 				dots.forEach((d, i) => d.classList.toggle('active', i === idx));
 			},
 		},
@@ -410,6 +436,22 @@ function initStory(): void {
 	}
 
 	// S0 → S1: 記録（カードが積まれる）
+	// S0 → S1: ヒーローのプロジェクト一覧から、選択中のプロジェクト（1つ目）の支出一覧へ。
+	// レシートの読み取りがあるときは、読み取りの画面が全体を覆ってから裏で切り替える（一覧を挟まずにプロジェクト一覧 → 撮影へ）
+	const projectsView = phone.querySelector<HTMLElement>('[data-phone-projects]');
+	const toExpenses = (target: gsap.core.Timeline, at: number, duration: number) => {
+		if (!projectsView || !tabs[0] || !tabs[1]) return;
+		target.to(projectsView, { autoAlpha: 0, duration }, at);
+		target.to(tabs[0], { opacity: 0.5, duration }, at);
+		target.to(tabs[1], { opacity: 1, duration }, at);
+		const icon0 = tabs[0].querySelector('svg');
+		const icon1 = tabs[1].querySelector('svg');
+		if (icon0 && icon1) {
+			target.set(icon0, { strokeWidth: 2 }, at);
+			target.set(icon1, { strokeWidth: 2.5 }, at);
+		}
+	};
+	if (!scan) toExpenses(tl, 0.42, 0.35);
 	swapScene(0, 1, 0.9);
 	if (isMobile) {
 		// SPではヒーロー時にフォンが下に覗いており、S1で全体が上がってくる。
@@ -417,35 +459,203 @@ function initStory(): void {
 		gsap.set(visual, { yPercent: 46 });
 		tl.to(visual, { yPercent: 0, duration: 1.6, ease: 'power1.inOut' }, 0.5);
 	}
-	cards.slice(2).forEach((card, i) => {
-		tl.to(card, { opacity: 1, y: 0, duration: 0.4 }, 1.55 + i * 0.32);
-	});
+	// S1 の中身: アプリのレシートの読み取り（PhoneMockup.astro の data-phone-scan）。時間は scanAt から。
+	// 撮る → 浮いて四隅が吸着 → AI の光 → プリンターへ吸い込まれる → 確認の紙が印刷されて出てくる →
+	// 角をめくってちぎって登録 → 完了 → 一覧へ（ReceiptScanScreen.tsx・ScanStage.tsx・paperFeed.ts・PrinterBar.tsx・ReceiptConfirm.tsx の順番と時間の比）
+	if (scan) {
+		const s = gsap.timeline({ paused: true, defaults: { ease: 'power2.out' } });
+		scanTl = s;
+		const T = 0;
+		const q = <E extends HTMLElement = HTMLElement>(sel: string) => scan.querySelector<E>(sel);
+		const qa = (sel: string) => gsap.utils.toArray<HTMLElement>(sel, scan);
+		const screen = scan.parentElement as HTMLElement;
+		const setScale = () => scan.style.setProperty('--k', String(screen.clientWidth / 393));
+		setScale();
+		window.addEventListener('resize', setScale);
 
-	// S1 → S2: 共有（トースト通知が降りる）
-	swapScene(1, 2, 3.5);
-	if (toast) {
-		// 通知はシーン共有の間しっかり見せる（在画面時間を長めに確保）
-		tl.to(toast, { y: 0, opacity: 1, duration: 0.5, ease: 'back.out(1.6)' }, 3.9);
-		if (cards[1]) {
-			tl.fromTo(
-				cards[1],
+		const rc = q('[data-scan-rc]')!;
+		const feed = rc.parentElement as HTMLElement;
+		const glow = q('[data-scan-glow]')!;
+		const corners = qa('[data-scan-corner]');
+		const bg = q('[data-scan-bg]')!;
+		const paper = q('[data-scan-paper]')!;
+		const printer = q('[data-scan-printer]')!;
+		const sweep = q('[data-scan-sweep]')!;
+		const bloom = q('[data-scan-bloom]')!;
+
+		// 撮ったレシートの形（ファインダーの座標。ScanStage の LIFT_SCALE / LIFT_Y / 四隅の INSET）
+		const FW = 361;
+		const FH = 566;
+		const ANGLE = -3.5;
+		const LIFT = 1.035;
+		const rcBox = () => {
+			const w = rc.offsetWidth;
+			const h = rc.offsetHeight;
+			return { w, h, cx: feed.offsetLeft + rc.offsetLeft + w / 2, cy: feed.offsetTop + rc.offsetTop + h / 2 };
+		};
+		const SIGN = [
+			[-1, -1],
+			[1, -1],
+			[1, 1],
+			[-1, 1],
+		];
+		const VERTEX = [
+			[14, 14],
+			[FW - 14, 14],
+			[FW - 14, FH - 14],
+			[14, FH - 14],
+		];
+		const cornerTarget = (i: number) => {
+			const { w, h, cx, cy } = rcBox();
+			const a = (ANGLE * Math.PI) / 180;
+			const lx = (SIGN[i][0] * w * LIFT) / 2;
+			const ly = (SIGN[i][1] * h * LIFT) / 2;
+			return {
+				x: cx + lx * Math.cos(a) - ly * Math.sin(a) + SIGN[i][0] * 4 - VERTEX[i][0],
+				y: cy + lx * Math.sin(a) + ly * Math.cos(a) - 5 + SIGN[i][1] * 4 - VERTEX[i][1],
+			};
+		};
+		// 紙の上端を排出口（ファインダーの上から 11.5pt）へ合わせる位置と、下端まで送り込んだ位置
+		const alignY = () => {
+			const { h, cy } = rcBox();
+			return 11.5 - (cy - (h * LIFT) / 2);
+		};
+		const fedY = () => alignY() - (rcBox().h * LIFT + 12);
+
+		gsap.set(scan, { autoAlpha: 0, yPercent: 100 });
+		gsap.set(rc, { rotation: ANGLE, scale: 1, y: 0, opacity: 1 });
+		gsap.set(glow, { opacity: 0, '--f': 0, '--full': 0 });
+		gsap.set(printer, { y: -40, opacity: 0 });
+		gsap.set(paper, { yPercent: 0, y: () => -(paper.offsetHeight + 12), rotation: 0, opacity: 1 });
+
+		// 「＋」→「レシートを読み取る」: 下から全画面で開く
+		s.to(scan, { autoAlpha: 1, yPercent: 0, duration: 0.45, ease: 'power3.out' }, T);
+		// 読み取りの画面が覆いきったら、裏でプロジェクト一覧 → 支出一覧へ（閉じたときに支出一覧が見える）
+		toExpenses(s, T + 0.46, 0.01);
+		// 撮る: シャッターと白い光（0.55 → 0.35 秒で消える）
+		s.to(q('[data-scan-shutter]'), { scale: 0.9, duration: 0.08, yoyo: true, repeat: 1, ease: 'power1.inOut' }, T + 1.1);
+		s.fromTo(q('[data-scan-flash]'), { opacity: 0.55 }, { opacity: 0, duration: 0.35, ease: 'none', immediateRender: false }, T + 1.18);
+		s.to(qa('[data-scan-hint]'), { opacity: 0, duration: 0.1 }, T + 1.18);
+		s.to(q('[data-scan-ctrl]'), { opacity: 0, duration: 0.15 }, T + 1.25);
+		s.to(q('[data-scan-reading]'), { opacity: 1, duration: 0.2 }, T + 1.4);
+		// 浮かせる・背景を暗くぼかす・四隅が吸い付く
+		s.to(rc, { scale: LIFT, y: -5, boxShadow: '0 18px 20px rgba(0,0,0,0.5)', duration: 0.7, ease: 'back.out(1.3)' }, T + 1.27);
+		s.to(bg, { filter: 'brightness(0.48) saturate(0.8) blur(5px)', duration: 0.65, ease: 'power3.out' }, T + 1.27);
+		corners.forEach((c, i) => {
+			s.to(c, { x: () => cornerTarget(i).x, y: () => cornerTarget(i).y, duration: 0.62, ease: 'back.out(1.6)' }, T + 1.32 + i * 0.022);
+		});
+		s.to(corners, { filter: 'drop-shadow(0 0 6px rgba(245,185,234,0.9))', duration: 0.35 }, T + 1.95);
+		// AI の光: 上から両側へ回って一周し、色がゆっくり巡る
+		s.to(glow, { opacity: 1, duration: 0.3 }, T + 1.9);
+		s.to(glow, { '--f': 1, duration: 0.5, ease: 'power3.out' }, T + 1.9);
+		// 一周つながったら回り込みのマスクを外す（マスクのままだと下端に継ぎ目のすき間が残る）
+		s.to(glow, { '--full': 1, duration: 0.15, ease: 'none' }, T + 2.25);
+
+		// 値を取り出してプリンターへ（paperFeed.ts の順番。LP では間を詰めて約 0.6 倍の長さに）
+		const X = T + 3.5;
+		s.to(printer, { y: 0, opacity: 1, duration: 0.35, ease: 'back.out(1.6)' }, X);
+		s.to(bg, { opacity: 0, duration: 0.3, ease: 'power1.inOut' }, X + 0.05);
+		s.to([glow, ...corners], { opacity: 0, duration: 0.22, ease: 'power1.inOut' }, X + 0.1);
+		s.to(rc, { rotation: 0, y: alignY, duration: 0.25, ease: 'power1.inOut' }, X + 0.3);
+		s.to(rc, { y: fedY, boxShadow: '0 18px 20px rgba(0,0,0,0)', duration: 0.9, ease: 'power1.in' }, X + 0.6);
+		s.to(q('[data-scan-cam]'), { opacity: 0, duration: 0.4 }, X + 1.4);
+		// 排出口の光が 1 往復（1.2 秒）してから、確認の紙が出てくる
+		const P = X + 1.55;
+		s.set(sweep, { opacity: 1 }, P);
+		s.to(sweep, { xPercent: 240, duration: 0.6, ease: 'power1.inOut' }, P).to(sweep, { xPercent: -110, duration: 0.6, ease: 'power1.inOut' });
+		s.to(bloom, { keyframes: [{ opacity: 1, duration: 0.26 }, { opacity: 0.25, duration: 0.34 }, { opacity: 0.9, duration: 0.26 }, { opacity: 0, duration: 0.34 }] }, P);
+		s.set(sweep, { opacity: 0 }, P + 1.2);
+
+		// 確認: タイトルが変わり、紙が少しずつ印刷されて出てくる（感熱プリンターの送り）
+		const R = P + 1.2;
+		s.to(q('[data-scan-title="camera"]'), { opacity: 0, duration: 0.15 }, R);
+		s.to(q('[data-scan-title="review"]'), { opacity: 1, duration: 0.2 }, R + 0.1);
+		s.to(paper, { y: 0, duration: 1.5, ease: 'steps(30)' }, R + 0.1);
+		s.to(q('[data-scan-retake]'), { opacity: 1, duration: 0.2 }, R + 1.6);
+
+		// 支出一覧へ（ちぎって登録する操作と完了の画面は省き、確認の紙を見せたあと閉じると一覧に入っている）
+		const L = R + 3.4;
+		s.to(cards.slice(2), { opacity: 1, y: 0, duration: 0.01 }, L - 0.05);
+		s.to(scan, { yPercent: 100, duration: 0.55, ease: 'power2.in' }, L);
+		s.set(scan, { autoAlpha: 0 }, L + 0.55);
+		if (scanTarget) {
+			s.fromTo(
+				scanTarget,
 				{ borderColor: 'rgba(255,255,255,0.08)' },
-				{ borderColor: 'rgba(110,231,160,0.45)', duration: 0.35, yoyo: true, repeat: 1 },
-				4.4,
+				{ borderColor: 'rgba(110,231,160,0.55)', duration: 0.25, yoyo: true, repeat: 1 },
+				L + 0.6,
 			);
 		}
-		tl.to(toast, { y: '-160%', opacity: 0, duration: 0.4, ease: 'power2.in' }, 5.75);
+
+		// 読み取りの進み具合を毎フレーム決める
+		const END = s.duration();
+		const B_AT = 3.5 + SHIFT; // 共有の場面へ
+		// 場面ごとに [マスターの開始, スクロールで最後まで見せ終わる位置, 読み取りの開始, 読み取りの終わり]
+		const segs = [
+			[SCAN_AT, SPLIT_AT - 0.25, 0, SCAN_SPLIT - 0.01],
+			[SPLIT_AT, B_AT - 0.3, SCAN_SPLIT, END],
+		];
+		// 2 つ目の場面は、確認の紙が出たところ（HOLD）で止めて待つ。そこから下へスクロールしたら閉じて一覧へ
+		const HOLD = L - 0.06;
+		let holdT = -1; // HOLD に着いたときのスクロール位置
+		let cur = 0;
+		gsap.ticker.add((_time, dt) => {
+			const t = storyT;
+			let next: number;
+			if (t < SCAN_AT) next = 0;
+			else if (t >= B_AT) next = END;
+			else {
+				const inB = t >= SPLIT_AT;
+				const [t0, t1, a, b] = inB ? segs[1] : segs[0];
+				if (!inB) holdT = -1;
+				else if (holdT < 0 && cur >= HOLD) holdT = t;
+				const closing = inB && holdT >= 0 && t > holdT + 0.05;
+				const limit = inB && !closing ? Math.max(HOLD, Math.min(cur, b)) : b;
+				const byScroll = a + Math.min(1, (t - t0) / (t1 - t0)) * (b - a);
+				const byTime = Math.min(limit, Math.max(cur, a) + (dt / 1000) * SCAN_SPEED);
+				next = Math.min(b, Math.max(a, byTime, byScroll));
+			}
+			if (next !== cur) {
+				cur = next;
+				s.time(cur);
+			}
+		});
+	} else {
+		cards.slice(2).forEach((card, i) => {
+			tl.to(card, { opacity: 1, y: 0, duration: 0.4 }, 1.55 + i * 0.32);
+		});
+	}
+
+	// S1 → S2: 共有（トースト通知が降りる）
+	if (scan) swapScene(1, 2, SPLIT_AT);
+	const SHARE = scan ? 3 : 2;
+	swapScene(SHARE - 1, SHARE, 3.5 + SHIFT);
+	if (toast) {
+		// 通知はシーン共有の間しっかり見せる（在画面時間を長めに確保）
+		tl.to(toast, { y: 0, opacity: 1, duration: 0.5, ease: 'back.out(1.6)' }, 3.9 + SHIFT);
+		// 通知の支払い（読み取りで追加したもの）のカードを光らせる
+		const notified = scanTarget ?? cards[1];
+		if (notified) {
+			tl.fromTo(
+				notified,
+				{ borderColor: 'rgba(255,255,255,0.08)' },
+				{ borderColor: 'rgba(110,231,160,0.45)', duration: 0.35, yoyo: true, repeat: 1, immediateRender: false },
+				4.4 + SHIFT,
+			);
+		}
+		tl.to(toast, { y: '-160%', opacity: 0, duration: 0.4, ease: 'power2.in' }, 5.75 + SHIFT);
 	}
 
 	// S2 → S3: 精算（画面切替 → グラフが伸びる）
-	swapScene(2, 3, 5.9);
+	swapScene(SHARE, SHARE + 1, 5.9 + SHIFT);
 	if (viewExpenses && viewSettle) {
-		tl.to(viewExpenses, { autoAlpha: 0, x: -16, duration: 0.4 }, 6.3);
-		tl.fromTo(viewSettle, { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.5 }, 6.55);
+		tl.to(viewExpenses, { autoAlpha: 0, x: -16, duration: 0.4 }, 6.3 + SHIFT);
+		tl.fromTo(viewSettle, { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.5 }, 6.55 + SHIFT);
 	}
 	if (tabs[1] && tabs[3]) {
-		tl.to(tabs[1], { opacity: 0.5, duration: 0.25 }, 6.4);
-		tl.to(tabs[3], { opacity: 1, duration: 0.25 }, 6.55);
+		// 支出のタブを選んだ状態にするのは読み取りのタイムライン（toExpenses）なので、戻したときの値を 1 に決めておく
+		tl.fromTo(tabs[1], { opacity: 1 }, { opacity: 0.5, duration: 0.25, immediateRender: false }, 6.4 + SHIFT);
+		tl.to(tabs[3], { opacity: 1, duration: 0.25 }, 6.55 + SHIFT);
 	}
 	// サマリーの数値カウントアップ（精算状況の%と同じ増え方で、少しだけ先行して上から流す）
 	summaryCounters.forEach(({ el, target, format }) => {
@@ -460,12 +670,12 @@ function initStory(): void {
 					el.textContent = format(Math.round(counter.val));
 				},
 			},
-			6.9,
+			6.9 + SHIFT,
 		);
 	});
 	if (progressFill && progressLabel) {
 		const counter = { val: 0 };
-		tl.to(progressFill, { width: `${targetPercent}%`, duration: 1.1, ease: 'power2.inOut' }, 7.0);
+		tl.to(progressFill, { width: `${targetPercent}%`, duration: 1.1, ease: 'power2.inOut' }, 7.0 + SHIFT);
 		tl.to(
 			counter,
 			{
@@ -476,17 +686,17 @@ function initStory(): void {
 					progressLabel.textContent = `${Math.round(counter.val)}%`;
 				},
 			},
-			7.0,
+			7.0 + SHIFT,
 		);
 	}
 	if (chartBars.length) {
-		tl.to(chartBars, { scaleY: 1, duration: 0.7, stagger: 0.12, ease: 'power3.out' }, 7.3);
+		tl.to(chartBars, { scaleY: 1, duration: 0.7, stagger: 0.12, ease: 'power3.out' }, 7.3 + SHIFT);
 	}
 	if (chartTips.length) {
-		tl.to(chartTips, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)', stagger: 0.12 }, 8.2);
+		tl.to(chartTips, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)', stagger: 0.12 }, 8.2 + SHIFT);
 	}
 	catBars.forEach((bar, i) => {
-		tl.to(bar, { width: catTargets[i], duration: 0.7, ease: 'power2.inOut' }, 7.5 + i * 0.15);
+		tl.to(bar, { width: catTargets[i], duration: 0.7, ease: 'power2.inOut' }, 7.5 + SHIFT + i * 0.15);
 		const counter = { val: 0 };
 		tl.to(
 			counter,
@@ -498,12 +708,12 @@ function initStory(): void {
 					catLabels[i].textContent = `${Math.round(counter.val)}%`;
 				},
 			},
-			7.5 + i * 0.15,
+			7.5 + SHIFT + i * 0.15,
 		);
 	});
 
 	// 余韻
-	tl.to({}, { duration: 1.2 }, 8.6);
+	tl.to({}, { duration: 1.2 }, 8.6 + SHIFT);
 }
 
 /* ============================================================
@@ -831,6 +1041,60 @@ function initSplitDemo(reduceMotion: boolean): void {
 				timer = undefined;
 			}
 		},
+	});
+}
+
+/* ---------- レシートスキャンのデモ（機能セクションの先頭） ----------
+   1. 読み取りの光が上から下へ走り、通った行がはっきりする（AI のバッジが光る）
+   2. 品目ごとに割り当てた人のアイコンが順に付く
+   3. 一人ひとりの金額が出る → しばらく見せて、薄い状態に戻してくり返す
+   画面に入っているあいだだけ動かす */
+function initScanDemo(reduceMotion: boolean): void {
+	const demo = document.querySelector<HTMLElement>('[data-scan-demo]');
+	if (!demo) return;
+	const paper = demo.querySelector<HTMLElement>('.lpf-receipt-paper');
+	const beam = demo.querySelector<HTMLElement>('[data-scan-beam]');
+	const ai = demo.querySelector<HTMLElement>('[data-scan-ai]');
+	const lines = Array.from(demo.querySelectorAll<HTMLElement>('[data-scan-line]'));
+	const chips = Array.from(demo.querySelectorAll<HTMLElement>('[data-scan-who]'));
+	const split = demo.querySelector<HTMLElement>('[data-scan-split]');
+	if (!paper || !beam || !ai || !split) return;
+
+	// 動きを減らす設定では、読み取りと割り当てが終わった状態だけを見せる
+	if (reduceMotion) return;
+
+	const reset = () => {
+		gsap.set(lines, { opacity: 0.18 });
+		gsap.set(chips, { opacity: 0, scale: 0.4 });
+		gsap.set(split, { opacity: 0, y: 8 });
+		gsap.set(beam, { opacity: 0, top: 0 });
+		gsap.set(ai, { opacity: 0, scale: 0.8 });
+	};
+	reset();
+
+	const SWEEP = 1.5;
+	const tl = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.4, onRepeat: reset });
+	tl.to(ai, { opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' }, 0.2)
+		.to(beam, { opacity: 1, duration: 0.2 }, 0.3)
+		.fromTo(beam, { top: 0 }, { top: () => paper.offsetHeight, duration: SWEEP, ease: 'power1.inOut' }, 0.3);
+	// 光が通るのに合わせて行をはっきりさせる
+	lines.forEach((line) => {
+		const at = 0.3 + SWEEP * ((line.offsetTop + line.offsetHeight / 2) / Math.max(paper.offsetHeight, 1));
+		tl.to(line, { opacity: 1, duration: 0.25, ease: 'power1.out' }, at);
+	});
+	tl.to(beam, { opacity: 0, duration: 0.25 }, 0.3 + SWEEP)
+		.to(ai, { opacity: 0, scale: 0.8, duration: 0.3 }, 0.3 + SWEEP + 0.1)
+		.to(chips, { opacity: 1, scale: 1, duration: 0.35, ease: 'back.out(2.2)', stagger: 0.38 }, 0.3 + SWEEP + 0.35)
+		.to(split, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, '+=0.35')
+		// 結果をしっかり見せてから、薄い状態へ戻す
+		.to([...chips, split], { opacity: 0, duration: 0.4 }, '+=2.8')
+		.to(lines, { opacity: 0.18, duration: 0.4 }, '<');
+
+	ScrollTrigger.create({
+		trigger: demo,
+		start: 'top 85%',
+		end: 'bottom top',
+		onToggle: (self) => (self.isActive ? tl.play() : tl.pause()),
 	});
 }
 

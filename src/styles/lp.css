@@ -786,6 +786,172 @@ html[data-theme='light'] .lp-phone {
 	display: block;
 }
 
+/* ---- プロジェクト一覧（projects.tsx 再現。ヒーローで表示し、ストーリーで支出一覧へ切り替える）----
+   アプリの pt をフォンの幅（393pt → 300px）に合わせて約 0.75 倍にしている */
+.lp-phone-status,
+.lp-phone-tabs {
+	position: relative;
+	z-index: 3;
+}
+
+.lpp {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	/* ステータスバーの下（アプリ: insets.top + 16 + 一覧の p-4） */
+	padding: 52px 12px 0;
+	display: flex;
+	flex-direction: column;
+	gap: 9px;
+	background: var(--ph-screen);
+	overflow: hidden;
+}
+
+/* card = app: bg-card rounded-16 / 選択中は border-2 border-primary、ほかは border border-border / py-6 px-4 */
+.lpp-card {
+	position: relative;
+	background: var(--ph-card);
+	border: 1px solid var(--ph-card-border);
+	border-radius: 12px;
+	padding: 17px 12px 14px;
+}
+
+.lpp-card.active {
+	border: 2px solid var(--ph-prog);
+	padding: 16px 11px 13px;
+}
+
+/* 右上のピン（選択中は塗り） */
+.lpp-pin {
+	position: absolute;
+	top: 11px;
+	right: 11px;
+	width: 15px;
+	height: 15px;
+	color: var(--ph-muted);
+}
+
+.lpp-card.active .lpp-pin {
+	top: 10px;
+	right: 10px;
+	color: var(--ph-prog);
+	fill: var(--ph-prog);
+}
+
+.lpp-head {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-right: 26px;
+}
+
+.lpp-name {
+	flex: 1;
+	min-width: 0;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.3;
+	color: var(--ph-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 精算済みバッジ = app: Badge variant="success"（ライト: green-100 / green-700、ダーク: green-900/20 / 白） */
+.lpp-settled {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 2px 6px;
+	border-radius: 999px;
+	background: #dcfce7;
+	color: #15803d;
+	font-size: 9px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.lpp-settled svg {
+	width: 9px;
+	height: 9px;
+}
+
+html[data-theme='light'] .lpp-settled {
+	background: rgba(20, 83, 45, 0.2);
+	color: #ffffff;
+}
+
+/* 通貨 = app: 基準通貨は Badge default（foreground/15 + foreground/30 の枠）、ほかは outline（border-2 border-border） */
+.lpp-cur {
+	margin-top: 9px;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 6px;
+}
+
+.lpp-badge {
+	padding: 2px 9px;
+	border-radius: 999px;
+	border: 1.5px solid var(--ph-pill-border);
+	font-size: 9px;
+	font-weight: 600;
+	color: var(--ph-text);
+	letter-spacing: 0.02em;
+}
+
+.lpp-badge.base {
+	border: 1px solid color-mix(in srgb, var(--ph-text) 30%, transparent);
+	background: color-mix(in srgb, var(--ph-text) 15%, transparent);
+	padding: 2.5px 9.5px;
+}
+
+.lpp-foot {
+	margin-top: 9px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	color: var(--ph-muted);
+}
+
+.lpp-foot > svg {
+	width: 16px;
+	height: 16px;
+}
+
+.lpp-members {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 10.5px;
+}
+
+.lpp-members svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* 新しいプロジェクトを作成 = app: Button outline / border-2 border-dashed muted-foreground/30 / bg-muted/30 / py-6 */
+.lpp-new {
+	margin-top: 3px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	padding: 15px 0;
+	border: 1.5px dashed color-mix(in srgb, var(--ph-muted) 30%, transparent);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--ph-track) 30%, transparent);
+	color: var(--ph-muted);
+	font-size: 11.5px;
+}
+
+.lpp-new svg {
+	width: 13px;
+	height: 13px;
+}
+
 /* header: Folder + プロジェクト名 + フィルタ */
 .lp-phone-header {
 	display: flex;
@@ -1823,6 +1989,200 @@ html[data-theme='light'] .lpf-share-avatars span {
 	color: #34c759;
 	font-size: 12.5px;
 	font-weight: 650;
+}
+
+/* -- receipt scan visual --
+   レシートの紙は、ほかのデモカードと同じくページのテーマと反転させる（ダーク: 白い紙 / ライト: 黒い紙）。
+   下端はギザギザ（mask）。読み取りの光（beam）が上から下へ走り、通った行がはっきりする */
+.lpf-receipt {
+	width: min(300px, 100%);
+	/* 紙のギザギザ（mask）で box-shadow が切られるため、影は外側の filter で付ける */
+	filter: drop-shadow(0 26px 30px rgba(0, 0, 0, 0.45));
+}
+
+html[data-theme='light'] .lpf-receipt {
+	filter: drop-shadow(0 18px 24px rgba(15, 18, 25, 0.18));
+}
+
+.lpf-receipt-paper {
+	--rc-paper: #fbfaf6;
+	--rc-ink: #1f2025;
+	--rc-ink-2: #6b6c72;
+	--rc-rule: #cfccc3;
+	--rc-y: #4f7cff;
+	--rc-r: #f08a3c;
+	--rc-a: #2fb37a;
+	position: relative;
+	overflow: hidden;
+	padding: 20px 18px 26px;
+	background: var(--rc-paper);
+	color: var(--rc-ink);
+	font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12.5px;
+	line-height: 1.35;
+	-webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+	mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+
+.lpf-receipt-head {
+	text-align: center;
+	display: grid;
+	gap: 3px;
+}
+
+.lpf-receipt-head b {
+	font-size: 14px;
+	letter-spacing: 0.08em;
+}
+
+.lpf-receipt-head span {
+	color: var(--rc-ink-2);
+	font-size: 11px;
+}
+
+.lpf-receipt-rule {
+	margin: 12px 0;
+	border-top: 1.5px dashed var(--rc-rule);
+}
+
+.lpf-receipt-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 52px 40px;
+	align-items: center;
+	gap: 6px;
+	padding: 5px 0;
+}
+
+/* 幅 320px 前後のスマホでも品名が切れないよう、文字と列を少し詰める */
+@media (max-width: 420px) {
+	.lpf-receipt-paper {
+		font-size: 11.5px;
+		padding-inline: 15px;
+	}
+	.lpf-receipt-row {
+		grid-template-columns: minmax(0, 1fr) 48px 32px;
+	}
+}
+
+.lpf-receipt-row .name {
+	/* 狭い画面では、実物のレシートと同じく長い品名を折り返す */
+	overflow-wrap: anywhere;
+}
+
+.lpf-receipt-row .price,
+.lpf-receipt-total span:last-child {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.lpf-receipt-row .who {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.lpf-receipt i[data-who] {
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	font-family: var(--lp-font);
+	font-style: normal;
+	font-size: 10px;
+	font-weight: 700;
+	color: #fff;
+	border: 1.5px solid var(--rc-paper);
+}
+
+.lpf-receipt-row .who i + i {
+	margin-left: -7px;
+}
+
+.lpf-receipt i[data-who='Y'] {
+	background: var(--rc-y);
+}
+
+.lpf-receipt i[data-who='R'] {
+	background: var(--rc-r);
+}
+
+.lpf-receipt i[data-who='A'] {
+	background: var(--rc-a);
+}
+
+.lpf-receipt-total {
+	display: flex;
+	justify-content: space-between;
+	font-weight: 700;
+	font-size: 13.5px;
+}
+
+.lpf-receipt-split {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1.5px dashed var(--rc-rule);
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+}
+
+.lpf-receipt-split div {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* ライトテーマでは、ほかのデモカード（.lpf-card）と同じくページと反転させて黒い紙にする */
+html[data-theme='light'] .lpf-receipt-paper {
+	--rc-paper: #101214;
+	--rc-ink: #f5f7fa;
+	--rc-ink-2: rgba(245, 247, 250, 0.55);
+	--rc-rule: rgba(245, 247, 250, 0.22);
+}
+
+html[data-theme='light'] .lpf-receipt-ai {
+	background: #f5f7fa;
+	color: #101214;
+}
+
+/* 読み取りの光 */
+.lpf-receipt-beam {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	height: 34px;
+	margin-top: -17px;
+	background: linear-gradient(180deg, transparent, rgba(79, 124, 255, 0.22) 45%, rgba(79, 124, 255, 0.55) 50%, rgba(79, 124, 255, 0.22) 55%, transparent);
+	pointer-events: none;
+	opacity: 0;
+}
+
+.lpf-receipt-ai {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 3px 8px 3px 6px;
+	border-radius: 999px;
+	background: #17181d;
+	color: #fff;
+	font-family: var(--lp-font);
+	font-size: 10.5px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	opacity: 0;
+}
+
+.lpf-receipt-ai svg {
+	width: 11px;
+	height: 11px;
 }
 
 /* ---- ほかにも（コンパクト機能グリッド） ---- */
@@ -4112,3 +4472,759 @@ html[data-theme='light'] .lp-blog-cta-icon {
 		border-radius: 12px;
 	}
 }
+
+/* ---- ストーリーS1: レシートの読み取り（フォンの中） ----
+   アプリの画面（393×852pt）をそのままの寸法で組み、--k（フォンの画面の幅 / 393）で縮める。
+   寸法・色は apps/mobile/components/receipt/*.tsx と同じ。
+   JS が無い・動きを減らす設定のときは出さない（initStory で出し入れする） */
+.lp-phone-screen > .lp-phone-status:first-child {
+	position: relative;
+	z-index: 9;
+}
+
+.lpsc {
+	position: absolute;
+	inset: 0;
+	z-index: 8;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+	background: var(--ph-screen);
+
+	/* ライトの画面（ページがダークのとき） */
+	--sc-fg: #16171c;
+	--sc-mfg: #707684;
+	--sc-muted: #f2f3f6;
+	--sc-border: rgba(23, 24, 29, 0.1);
+	--sc-shimmer: #6b6b74;
+	--sc-green: #16a34a;
+	/* 紙は白い画面に溶けないよう、少し黄みのある感熱紙の色にして影を付ける */
+	--pp-bg: #f5f1e6;
+	--pp-ink: #1b1b1e;
+	--pp-soft: #6a6a70;
+	--pp-rule: #d6d1c2;
+	--pp-shadow: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.1)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.16));
+	--pr-hi: #45464c;
+	--pr-lo: #16171a;
+}
+
+/* ダークの画面（ページがライトのとき） */
+html[data-theme='light'] .lpsc {
+	--sc-fg: #f5f7fa;
+	--sc-mfg: #9ba3af;
+	--sc-muted: #222429;
+	--sc-border: rgba(255, 255, 255, 0.1);
+	--sc-shimmer: #a1a1aa;
+	--sc-green: #22c55e;
+	/* 紙は暗い画面（#101116）より一段明るくし、縁を細く光らせて輪郭を出す */
+	--pp-bg: #26272d;
+	--pp-ink: #ececef;
+	--pp-soft: #9a9aa3;
+	--pp-rule: #3d3e45;
+	--pp-shadow: drop-shadow(0 0 0.6px rgba(255, 255, 255, 0.35)) drop-shadow(0 12px 22px rgba(0, 0, 0, 0.7));
+	--pr-hi: #3a3b41;
+	--pr-lo: #0d0e10;
+}
+
+.lpsc-app {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 393px;
+	height: 852px;
+	transform-origin: 0 0;
+	transform: scale(var(--k, 0.74));
+	color: var(--sc-fg);
+	font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Segoe UI', sans-serif;
+	--mono: Menlo, ui-monospace, 'SF Mono', SFMono-Regular, Consolas, monospace;
+}
+
+/* ヘッダー（閉じる・タイトル・撮り直す） */
+.lpsc-bar {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 54px;
+	height: 52px;
+	padding: 6px 16px 10px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.lpsc-x {
+	width: 36px;
+	height: 36px;
+	border-radius: 18px;
+	background: var(--sc-muted);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+}
+
+.lpsc-x svg {
+	width: 18px;
+	height: 18px;
+}
+
+.lpsc-title {
+	position: relative;
+	flex: 1;
+	height: 22px;
+	text-align: center;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.lpsc-title span {
+	position: absolute;
+	inset: 0;
+	white-space: nowrap;
+}
+
+.lpsc-title [data-scan-title='review'] {
+	opacity: 0;
+}
+
+.lpsc-retake {
+	min-width: 36px;
+	text-align: right;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--sc-mfg);
+	opacity: 0;
+	white-space: nowrap;
+}
+
+/* 撮影の画面 */
+.lpsc-cam {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 106px;
+	bottom: 34px;
+	display: flex;
+	flex-direction: column;
+}
+
+.lpsc-finder {
+	position: relative;
+	flex: 1;
+	margin: 4px 16px 0;
+	border-radius: 22px;
+	overflow: hidden;
+	background: var(--ph-screen);
+}
+
+/* カメラに写っているテーブル（暗い木目） */
+.lpsc-bg {
+	position: absolute;
+	inset: -12px;
+	background:
+		radial-gradient(ellipse 34% 22% at 22% 88%, rgba(120, 96, 74, 0.55), transparent 70%),
+		radial-gradient(ellipse 70% 50% at 50% 46%, rgba(255, 226, 190, 0.12), transparent 72%),
+		repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 3px, transparent 3px 19px, rgba(255, 255, 255, 0.03) 19px 23px, transparent 23px 41px),
+		linear-gradient(90deg, #3b3029, #4a3a30 22%, #3a2e27 47%, #463830 70%, #33291f);
+}
+
+.lpsc-hint {
+	position: absolute;
+	top: 30px;
+	left: 50%;
+	transform: translateX(-50%);
+	padding: 6px 12px;
+	border-radius: 999px;
+	background: rgba(0, 0, 0, 0.3);
+	color: #fff;
+	font-size: 13px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.lpsc-torch {
+	position: absolute;
+	top: 24px;
+	right: 18px;
+	width: 36px;
+	height: 36px;
+	border-radius: 18px;
+	background: rgba(0, 0, 0, 0.35);
+	color: #fff;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.lpsc-torch svg {
+	width: 20px;
+	height: 20px;
+}
+
+.lpsc-flash {
+	position: absolute;
+	inset: 0;
+	background: #fff;
+	opacity: 0;
+}
+
+.lpsc-quota {
+	height: 26px;
+	margin-top: 12px;
+}
+
+.lpsc-shutterrow {
+	position: relative;
+	height: 104px;
+}
+
+.lpsc-ctrl {
+	position: absolute;
+	inset: 0;
+	padding: 0 28px;
+	display: flex;
+	align-items: center;
+}
+
+.lpsc-ctrl .side {
+	flex: 1;
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--sc-mfg);
+	white-space: nowrap;
+}
+
+.lpsc-ctrl .side.end {
+	text-align: right;
+}
+
+.lpsc-shutter {
+	width: 72px;
+	height: 72px;
+	margin: 0 16px;
+	border-radius: 36px;
+	border: 4px solid var(--sc-fg);
+	padding: 4px;
+	flex: none;
+}
+
+.lpsc-shutter i {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border-radius: 32px;
+	background: var(--sc-fg);
+}
+
+/* 「AIが読み取っています」（ShimmerText: 灰色の文字の上を光が流れる） */
+.lpsc-reading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	opacity: 0;
+}
+
+/* ShimmerText: 灰色の文字に、AI の光と同じ 5 色の帯を左から右へ流す（2.2 秒周期）。
+   帯の大きさと位置は文字ではなく段全体の幅に対して決めるので、span を段の幅いっぱいにする */
+.lpsc-reading span {
+	display: block;
+	width: 100%;
+	text-align: center;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	color: transparent;
+	background: linear-gradient(90deg, var(--sc-shimmer) 0 32%, #8d9fff 39%, #bc82f3 45%, #f5b9ea 50%, #ff6778 55%, #ffba71 61%, var(--sc-shimmer) 68% 100%) 100% 0 / 250% 100% repeat-x;
+	-webkit-background-clip: text;
+	background-clip: text;
+}
+
+.lpsc-reading span {
+	animation: lpsc-shimmer 2.2s linear infinite;
+}
+
+@keyframes lpsc-shimmer {
+	from {
+		background-position: 100% 0;
+	}
+	to {
+		background-position: -150% 0;
+	}
+}
+
+/* ファインダーの位置（上 110pt、左右 16pt、高さ 566pt）に重ねる */
+.lpsc-stage {
+	position: absolute;
+	left: 16px;
+	top: 110px;
+	width: 361px;
+	height: 566px;
+}
+
+/* 排出口（ファインダーの上から 11.5pt）より上は描かない */
+.lpsc-feed {
+	position: absolute;
+	left: -16px;
+	right: -16px;
+	top: 11.5px;
+	bottom: -40px;
+	overflow: hidden;
+}
+
+.lpsc-rc {
+	position: absolute;
+	left: 98.5px;
+	top: 84.5px;
+	width: 196px;
+	transform: rotate(-3.5deg);
+	box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.lpsc-photo {
+	display: grid;
+	gap: 1px;
+	padding: 14px 12px 12px;
+	background: linear-gradient(170deg, #f7f5ef, #ece9e1 60%, #e4e1d8);
+	color: #2a2b30;
+	font-family: var(--mono);
+	font-size: 7.6px;
+	line-height: 1.45;
+	-webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 6px 100%;
+	mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 6px 100%;
+}
+
+.lpsc-photo .center {
+	text-align: center;
+	color: #4a4b50;
+	font-size: 6.8px;
+}
+
+.lpsc-photo .center.bold {
+	color: #1f2025;
+	font-size: 9.5px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	margin-bottom: 1px;
+}
+
+.lpsc-photo .rule {
+	margin: 4px 0;
+	border-top: 1px dashed #a9a69c;
+}
+
+.lpsc-photo .row {
+	display: flex;
+	justify-content: space-between;
+	gap: 6px;
+	white-space: nowrap;
+}
+
+.lpsc-photo .row.big {
+	font-size: 9.5px;
+	font-weight: 700;
+	color: #1f2025;
+}
+
+.lpsc-photo .bars {
+	width: 82%;
+	height: 22px;
+	margin: 6px auto 0;
+	display: block;
+	fill: #2a2b30;
+}
+
+.lpsc-photo .code {
+	font-size: 6px;
+}
+
+/* AI の光（ScanStage の GlowLayer: 外へ 14・内へ 12 のぼかした帯 / 外へ 5・内へ 7 / 細い線）
+   --f: 上から両側へ回る範囲（0〜1）、--rot: 色の回転 */
+@property --rot {
+	syntax: '<angle>';
+	inherits: true;
+	initial-value: 0deg;
+}
+
+@keyframes lpsc-glow-rot {
+	to {
+		--rot: 360deg;
+	}
+}
+
+.lpsc-glow {
+	animation: lpsc-glow-rot 20s linear infinite;
+	position: absolute;
+	inset: -30px;
+	--f: 0;
+	--full: 0;
+	/* 2 枚目の層（--full）: 一周つながったら全面を見せて、下端の継ぎ目のすき間を消す */
+	-webkit-mask: conic-gradient(#000 calc(var(--f) * 180deg), #0000 calc(var(--f) * 180deg + 14deg) calc(360deg - var(--f) * 180deg - 14deg), #000 calc(360deg - var(--f) * 180deg)), linear-gradient(rgb(0 0 0 / var(--full)) 0 0);
+	mask: conic-gradient(#000 calc(var(--f) * 180deg), #0000 calc(var(--f) * 180deg + 14deg) calc(360deg - var(--f) * 180deg - 14deg), #000 calc(360deg - var(--f) * 180deg)), linear-gradient(rgb(0 0 0 / var(--full)) 0 0);
+	opacity: 0;
+}
+
+.lpsc-glow i {
+	position: absolute;
+}
+
+.lpsc-glow b {
+	position: absolute;
+	inset: 0;
+	border-radius: 4px;
+	background: conic-gradient(from var(--rot), #8d9fff, #bc82f3, #f5b9ea, #ff6778, #ffba71, #c686ff, #8d9fff);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	-webkit-mask-composite: xor;
+	mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+	mask-composite: exclude;
+}
+
+.lpsc-glow .g1 {
+	inset: 16px;
+	filter: blur(12px);
+	opacity: 0.55;
+}
+
+.lpsc-glow .g1 b {
+	padding: 26px;
+}
+
+.lpsc-glow .g2 {
+	inset: 25px;
+	filter: blur(4px);
+}
+
+.lpsc-glow .g2 b {
+	padding: 12px;
+}
+
+.lpsc-glow .g3 {
+	inset: 28.7px;
+	filter: blur(0.7px);
+}
+
+.lpsc-glow .g3 b {
+	padding: 2.6px;
+}
+
+/* 四隅のガイド（30pt、線 3pt、角丸 11pt、ファインダーの内側 14pt） */
+.lpsc-corner {
+	position: absolute;
+	width: 30px;
+	height: 30px;
+	border: 0 solid #fff;
+	opacity: 0.92;
+}
+
+.lpsc-corner.tl {
+	left: 14px;
+	top: 14px;
+	border-top-width: 3px;
+	border-left-width: 3px;
+	border-top-left-radius: 11px;
+}
+
+.lpsc-corner.tr {
+	right: 14px;
+	top: 14px;
+	border-top-width: 3px;
+	border-right-width: 3px;
+	border-top-right-radius: 11px;
+}
+
+.lpsc-corner.br {
+	right: 14px;
+	bottom: 14px;
+	border-bottom-width: 3px;
+	border-right-width: 3px;
+	border-bottom-right-radius: 11px;
+}
+
+.lpsc-corner.bl {
+	left: 14px;
+	bottom: 14px;
+	border-bottom-width: 3px;
+	border-left-width: 3px;
+	border-bottom-left-radius: 11px;
+}
+
+/* プリンター（高さ 22pt、左右 14pt、排出口は上から 15.5pt） */
+.lpsc-printer {
+	position: absolute;
+	z-index: 3;
+	left: 14px;
+	right: 14px;
+	top: 106px;
+	height: 22px;
+	border-radius: 6px;
+	background: linear-gradient(var(--pr-hi), var(--pr-lo));
+	box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+	opacity: 0;
+}
+
+.lpsc-printer .dot {
+	position: absolute;
+	top: 7px;
+	width: 6px;
+	height: 6px;
+	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.18);
+}
+
+.lpsc-printer .dot.l {
+	left: 6px;
+}
+
+.lpsc-printer .dot.r {
+	right: 6px;
+}
+
+.lpsc-printer .slot {
+	position: absolute;
+	left: 14px;
+	right: 14px;
+	bottom: 5px;
+	height: 3px;
+	border-radius: 2px;
+	background: #000;
+}
+
+.lpsc-printer .slotlight {
+	position: absolute;
+	left: 14px;
+	right: 14px;
+	bottom: 3px;
+	height: 7px;
+	border-radius: 4px;
+	overflow: hidden;
+}
+
+.lpsc-printer .slotlight i {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 46%;
+	background: linear-gradient(90deg, rgba(188, 130, 243, 0), #bc82f3 18%, #8d9fff 38%, #f5b9ea 55%, #ff6778 72%, #ffba71 86%, rgba(255, 186, 113, 0));
+	transform: translateX(-110%);
+	opacity: 0;
+}
+
+.lpsc-printer .bloom {
+	position: absolute;
+	left: 12%;
+	right: 12%;
+	top: 18px;
+	height: 26px;
+	background: radial-gradient(50% 100% at 50% 0%, rgba(245, 185, 234, 0.55), rgba(141, 159, 255, 0.3) 45%, rgba(141, 159, 255, 0) 75%);
+	opacity: 0;
+}
+
+/* 確認の紙（左右 26pt。排出口の下から出てくる） */
+.lpsc-paperclip {
+	filter: var(--pp-shadow);
+	position: absolute;
+	left: 26px;
+	right: 26px;
+	top: 121.5px;
+	bottom: -400px;
+	overflow: hidden;
+}
+
+.lpsc-paper {
+	position: relative;
+	padding: 22px 18px 34px;
+	background: var(--pp-bg);
+	color: var(--pp-ink);
+	font-size: 14px;
+	transform: translateY(-110%);
+	-webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+	mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 12px 100%;
+}
+
+.lpsc-paper .logo {
+	text-align: center;
+	font-family: var(--mono);
+	font-size: 20px;
+	font-weight: 600;
+	letter-spacing: 6px;
+	padding-left: 6px;
+}
+
+.lpsc-paper .logo-sub {
+	margin-top: 6px;
+	text-align: center;
+	font-family: var(--mono);
+	font-size: 10px;
+	letter-spacing: 3px;
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .rule {
+	display: block;
+	margin: 12px 0;
+	border-top: 1px dashed var(--pp-rule);
+}
+
+.lpsc-paper .row {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 3px 0;
+}
+
+.lpsc-paper .row.mid {
+	align-items: center;
+}
+
+.lpsc-paper .label {
+	font-size: 13px;
+	color: var(--pp-soft);
+	flex: none;
+}
+
+.lpsc-paper .field {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	text-align: right;
+	border-bottom: 1px dotted var(--pp-soft);
+	padding-bottom: 1px;
+	white-space: nowrap;
+}
+
+.lpsc-paper .field svg {
+	width: 14px;
+	height: 14px;
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .mono {
+	font-family: var(--mono);
+	font-size: 13px;
+}
+
+.lpsc-paper .field.mono {
+	font-size: 14px;
+}
+
+.lpsc-paper .chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 5px 11px;
+	border-radius: 999px;
+	border: 1px solid var(--pp-rule);
+	background: color-mix(in srgb, var(--pp-ink) 7%, transparent);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.lpsc-paper .ai {
+	padding: 1px 4px;
+	border-radius: 3px;
+	background: var(--pp-ink);
+	color: var(--pp-bg);
+	font-family: var(--mono);
+	font-size: 9px;
+	font-weight: 700;
+	letter-spacing: 0.5px;
+}
+
+.lpsc-paper .switch {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 999px;
+	border: 1px solid var(--pp-rule);
+	font-size: 12px;
+}
+
+.lpsc-paper .switch span {
+	padding: 4px 10px;
+	border-radius: 999px;
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .switch .on {
+	background: var(--pp-ink);
+	color: var(--pp-bg);
+	font-weight: 600;
+}
+
+.lpsc-paper .row.item {
+	padding: 5px 0;
+}
+
+.lpsc-paper .name {
+	font-size: 13px;
+}
+
+.lpsc-paper .qty {
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .row.total {
+	align-items: center;
+	margin-top: 6px;
+}
+
+.lpsc-paper .total-label {
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 1px;
+}
+
+.lpsc-paper .total-value {
+	font-family: var(--mono);
+	font-size: 22px;
+	font-weight: 600;
+}
+
+.lpsc-paper .conv {
+	margin-top: 2px;
+	text-align: right;
+	font-family: var(--mono);
+	font-size: 12px;
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .section {
+	margin: 10px 0 6px;
+	font-size: 13px;
+	color: var(--pp-soft);
+}
+
+.lpsc-paper .rule + .section {
+	margin-top: 0;
+}
+
+.lpsc-paper .chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.lpsc-paper .pchip {
+	padding: 6px 14px;
+	border-radius: 999px;
+	border: 1px solid var(--pp-rule);
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.lpsc-paper .pchip.on {
+	background: var(--pp-ink);
+	border-color: var(--pp-ink);
+	color: var(--pp-bg);
+}
+
+.lpsc-paper .bars {
+	display: block;
+	width: 78%;
+	height: 34px;
+	margin: 22px auto 4px;
+	fill: var(--pp-ink);
+}
+

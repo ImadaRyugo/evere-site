@@ -7,6 +7,22 @@ interface Props {
 
 const { dict } = Astro.props;
 const [fx, split, share, settle] = dict.features;
+const scan = dict.scanFeature;
+
+// レシートスキャンのデモ（バンコクの食堂のレシート）。印字は英語なので全言語で共通。
+// 品目を割り当てた結果: Y = 120 + 80, R = 180 + 80, A = 90 + 80（トムヤムクンは 3 人で等分）
+// who: 割り当てる人の頭文字。'all' は全員で等分
+const scanItems = [
+	{ name: 'Pad Thai', price: 120, who: ['Y'] },
+	{ name: 'Tom Yum Goong', price: 240, who: ['Y', 'R', 'A'] },
+	{ name: 'Singha ×2', price: 180, who: ['R'] },
+	{ name: 'Mango Sticky Rice', price: 90, who: ['A'] },
+];
+const scanTotal = scanItems.reduce((sum, it) => sum + it.price, 0);
+const scanPeople = ['Y', 'R', 'A'].map((initial) => ({
+	initial,
+	amount: scanItems.reduce((sum, it) => (it.who.includes(initial) ? sum + it.price / it.who.length : sum), 0),
+}));
 
 // 分割モードのデモデータ: [等分, 比率, 手動]
 const splitRows = [
@@ -32,7 +48,6 @@ const moreIcons: Record<string, string[]> = {
 		'M11 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z',
 		'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21',
 	],
-	scan: ['M3 7V5a2 2 0 0 1 2-2h2', 'M17 3h2a2 2 0 0 1 2 2v2', 'M21 17v2a2 2 0 0 1-2 2h-2', 'M7 21H5a2 2 0 0 1-2-2v-2', 'M7 12h10'],
 	category: [
 		'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z',
 		'M7.5 7.5h.01',
@@ -69,6 +84,55 @@ const moreIcons: Record<string, string[]> = {
 			     （.lp-h2 は pre-line のため、タグ内で改行整形しないこと） -->
 			<h2 class="lp-h2">{dict.featuresHeading.title.split('\n').map((seg) => <span class="lp-h2-seg">{seg}</span>)}</h2>
 		</div>
+
+		<!-- 0. AIレシートスキャン（翻訳がある言語のみ） -->
+		{scan && (
+			<div class="lpf-block" data-feature>
+				<div class="lpf-copy" data-reveal>
+					<span class="lpf-label">{scan.label}</span>
+					<h3 class="lpf-title">{scan.title}</h3>
+					<p class="lpf-body">{scan.body.split('\n').map((seg, i) => (i > 0 ? [<br class="lpf-br" />, seg] : seg))}</p>
+				</div>
+				<div class="lpf-visual" data-reveal>
+					<div class="lpf-receipt" data-scan-demo aria-hidden="true">
+						<div class="lpf-receipt-paper">
+						<span class="lpf-receipt-ai" data-scan-ai>
+							<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l1.9 5.6 5.6 1.9-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.9z"></path></svg>
+							AI
+						</span>
+						<span class="lpf-receipt-beam" data-scan-beam></span>
+						<div class="lpf-receipt-head" data-scan-line>
+							<b>THAI KITCHEN</b>
+							<span>Bangkok · 21/11/2026</span>
+						</div>
+						<div class="lpf-receipt-rule"></div>
+						{scanItems.map((it) => (
+							<div class="lpf-receipt-row" data-scan-line>
+								<span class="name">{it.name}</span>
+								<span class="who" data-scan-who>
+									{it.who.map((w) => <i data-who={w}>{w}</i>)}
+								</span>
+								<span class="price">{it.price}</span>
+							</div>
+						))}
+						<div class="lpf-receipt-rule"></div>
+						<div class="lpf-receipt-total" data-scan-line>
+							<span>TOTAL</span>
+							<span>THB {scanTotal}</span>
+						</div>
+						<div class="lpf-receipt-split" data-scan-split>
+							{scanPeople.map((p) => (
+								<div>
+									<i data-who={p.initial}>{p.initial}</i>
+									<span>฿{p.amount}</span>
+								</div>
+							))}
+						</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		)}
 
 		<!-- 1. マルチ通貨 -->
 		<div class="lpf-block" data-feature>

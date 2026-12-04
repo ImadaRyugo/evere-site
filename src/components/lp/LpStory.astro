@@ -61,7 +61,7 @@ const { locale, dict } = Astro.props;
 		</div>
 
 		<div class="lp-story-progress" data-story-progress aria-hidden="true">
-			{[0, 1, 2, 3].map((i) => <i data-dot={i} class:list={[{ active: i === 0 }]}></i>)}
+			{[0, ...dict.story.scenes.map((_, i) => i + 1)].map((i) => <i data-dot={i} class:list={[{ active: i === 0 }]}></i>)}
 		</div>
 
 		<div class="lp-story-hint" data-story-hint aria-hidden="true">

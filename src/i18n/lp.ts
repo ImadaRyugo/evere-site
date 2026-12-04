@@ -61,6 +61,8 @@ export interface LpDict {
 	story: { scenes: { kicker: string; title: string }[] };
 	featuresHeading: { eyebrow: string; title: string };
 	features: { label: string; title: string; body: string }[];
+	// 機能セクションの先頭に出すレシートスキャンのカード（body の \n は PC のみ改行）
+	scanFeature: { label: string; title: string; body: string };
 	splitModes: [string, string, string];
 	fxDemo: {
 		rows: { sym: string; code: string; val: string }[];
@@ -121,7 +123,19 @@ export interface LpDict {
 		project: string;
 		expenses: LpMockExpense[];
 		settled: string;
+		/** ヒーローのプロジェクト一覧（apps/mobile/app/(tabs)/projects.tsx）。1つ目がストーリーのプロジェクト（project）で、選択中。
+		 *  通貨は基準通貨を先頭に。文言はアプリの projects.settled / participantsCount / createNew と同じ */
+		projects: {
+			items: { name: string; currencies: string[]; members: number; settled?: boolean }[];
+			/** {n} を人数に置き換える（membersLabelOne は 1 人のとき。英語の単数形など） */
+			membersLabel: string;
+			membersLabelOne?: string;
+			settled: string;
+			createNew: string;
+		};
 		toast: { title: string; body: string; time: string };
+		/** ストーリーS1のレシートの読み取り画面の文言（アプリの app/i18n/locales/*.json と同じ文言） */
+		scan: Record<'title' | 'confirmTitle' | 'retake' | 'fromLibrary' | 'manual' | 'hintOk' | 'reading' | 'merchant' | 'paidDate' | 'project' | 'category' | 'splitBy' | 'equal' | 'byItem' | 'total' | 'taxIncluded' | 'payer' | 'members', string>;
 		tabs: [string, string, string, string, string];
 		settle: {
 			summary: string;
@@ -165,12 +179,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: '記録', title: '払ったら、\nその場で記録。' },
+				{ kicker: '記録', title: '払ったら、\nレシートを撮るだけ。' },
+				{ kicker: 'AI', title: '店名も品目も、\nAIがそのまま記録。' },
 				{ kicker: '共有', title: '全員のスマホに、\nすぐ届く。' },
 				{ kicker: '精算', title: '記録するだけで、\n精算状況をひと目で。' },
 			],
 		},
 		featuresHeading: { eyebrow: '機能', title: '割り勘に必要な機能、\nぜんぶ入り。' },
+		scanFeature: {
+			label: 'AIレシートスキャン',
+			title: '撮るだけで、\n品目ごとに割り勘。',
+			body: 'レシートを撮れば、店名・日付・金額・品目をAIが読み取ります。旅先のレシートも、現地の通貨のまま。\nProなら品目ごとに割り当てて、一人ひとりの金額まで出せます。',
+		},
 		features: [
 			{
 				label: 'マルチ通貨',
@@ -199,7 +219,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'まだある、便利な機能。',
 			items: [
 				{ icon: 'guest', title: 'ゲストモード', body: 'アカウント登録不要ですぐに使える' },
-				{ icon: 'scan', title: 'AIレシートスキャン', body: 'レシートを撮るだけで、店名・金額・品目を自動入力。写真の添付も' },
+				{ icon: 'receipt', title: '画像添付', body: 'レシートやお店の写真を支払いに添付' },
 				{ icon: 'category', title: 'カテゴリ管理', body: 'カテゴリを設定して支出を整理' },
 				{ icon: 'report', title: '共有機能', body: 'アプリを入れてないメンバーにも簡単に共有' },
 				{ icon: 'budget', title: '予算アラート', body: '使いすぎる前にお知らせ（Pro）' },
@@ -237,6 +257,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'Pro 限定',
 					rows: [
+						{ name: '品目ごとの割り当て', free: false, pro: true },
 						{ name: '手動為替レート', free: false, pro: true },
 						{ name: '予算設定・到達通知', free: false, pro: true },
 						{ name: 'オフラインモード', free: false, pro: true },
@@ -295,8 +316,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: 'はい。記録・共有・精算まで、ふだん使いに必要な機能は無料で使えます。プロジェクト数などの上限をなくしたくなったら、Proをどうぞ。',
 				},
 				{
-					q: 'レシートを読み取れますか？',
-					a: 'はい。レシートを撮るだけで、AIが店名・日付・金額・品目を読み取り、そのまま支払いとして登録できます。旅先のレシートも現地の通貨のまま読み取れて、品目ごとに誰の分かを割り当てて分けることも。Freeプランは月3回まで、Proなら回数無制限で使えます。',
+					q: '海外のレシートも読み取れますか？',
+					a: 'はい。タイ語・韓国語・中国語など、現地の言葉で印字されたレシートも読み取れます。日付はその国の書き方に合わせて読み、通貨も印字や住所から判断するので、現地の通貨のまま登録できます。',
 				},
 				{
 					q: 'アカウント登録は必要ですか？',
@@ -362,18 +383,49 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: 'メールでのご連絡はこちら: ',
 		},
 		mock: {
-			project: 'タイ旅行',
+			project: 'タイ旅行🇹🇭',
 			expenses: [
 				{ title: '🏨 ホテル', date: '3月12日', payer: 'Yuki', amount: '4,200 THB', sub: '≈ 17,600 JPY' },
 				{ title: '🍽️ ディナー', date: '3月12日', payer: 'Ren', amount: '1,860 THB', sub: '≈ 7,800 JPY', settled: true },
 				{ title: '🚕 タクシー', date: '3月13日', payer: 'Aoi', amount: '240 THB', sub: '≈ 1,000 JPY', settled: true },
-				{ title: '☕️ カフェ', date: '3月13日', payer: 'Yuki', amount: '320 THB', sub: '≈ 1,340 JPY' },
-				{ title: '🍢 屋台ごはん', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 1,890 JPY' },
+				{ title: '☕️ カフェ', date: '3月13日', payer: 'Mio', amount: '320 THB', sub: '≈ 1,340 JPY' },
+				{ title: '🍽️ Baan Nook Street Kitchen', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 1,890 JPY' },
 				{ title: '🛍️ お土産', date: '3月14日', payer: 'Ren', amount: '980 THB', sub: '≈ 4,100 JPY' },
-				{ title: '💆 マッサージ', date: '3月14日', payer: 'Yuki', amount: '700 THB', sub: '≈ 2,930 JPY' },
+				{ title: '💆 マッサージ', date: '3月14日', payer: 'Sora', amount: '700 THB', sub: '≈ 2,930 JPY' },
 			],
 			settled: '精算済',
-			toast: { title: '新しい支払いが追加されました', body: '🍽️ ディナー: THB 1,860', time: '現在' },
+			projects: {
+				items: [
+					{ name: 'タイ旅行🇹🇭', currencies: ['JPY', 'THB'], members: 5 },
+					{ name: 'そうた & みゆ 🫶', currencies: ['JPY'], members: 2 },
+					{ name: 'マイ家計簿', currencies: ['JPY'], members: 1 },
+					{ name: '結婚式の二次会', currencies: ['JPY'], members: 8, settled: true },
+				],
+				membersLabel: '{n}人参加中',
+				settled: '精算済み',
+				createNew: '新しいプロジェクトを作成',
+			},
+			toast: { title: '新しい支払いが追加されました', body: '🍽️ Baan Nook Street Kitchen: THB 450', time: '現在' },
+			scan: {
+				title: 'レシートを読み取る',
+				confirmTitle: '内容を確認',
+				retake: '撮り直す',
+				fromLibrary: '写真から選ぶ',
+				manual: '手入力',
+				hintOk: 'このまま撮影できます',
+				reading: 'AIが読み取っています',
+				merchant: '店名',
+				paidDate: '支払日',
+				project: 'プロジェクト',
+				category: 'カテゴリ',
+				splitBy: '分け方',
+				equal: '均等割',
+				byItem: '品目ごと',
+				total: '合計',
+				taxIncluded: '内税',
+				payer: '支払い者',
+				members: 'メンバー',
+			},
 			tabs: ['プロジェクト', '支出', '追加', '精算', '設定'],
 			settle: {
 				summary: 'サマリー',
@@ -400,9 +452,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: '買い物', amount: '980 THB', sub: '≈ 4,100 JPY', percent: 11 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 5220, owes: 2917 },
-					{ name: 'Ren', paid: 2840, owes: 2917 },
-					{ name: 'Aoi', paid: 690, owes: 2917 },
+					{ name: 'Yuki', paid: 4200, owes: 1750 },
+					{ name: 'Ren', paid: 2840, owes: 1750 },
+					{ name: 'Aoi', paid: 690, owes: 1750 },
+					{ name: 'Mio', paid: 320, owes: 1750 },
+					{ name: 'Sora', paid: 700, owes: 1750 },
 				],
 			},
 		},
@@ -424,12 +478,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: 'Log', title: 'Paid? Logged on the spot.' },
+				{ kicker: 'Log', title: 'Paid? Just snap the receipt.' },
+				{ kicker: 'AI', title: 'AI logs the store name and items just as printed.' },
 				{ kicker: 'Sync', title: 'On everyone’s phone, instantly.' },
 				{ kicker: 'Settle', title: 'Just log payments — see where you stand.' },
 			],
 		},
 		featuresHeading: { eyebrow: 'Features', title: 'Everything you need to split fairly.' },
+		scanFeature: {
+			label: 'AI receipt scanning',
+			title: 'Snap a receipt,\nsplit it by item.',
+			body: 'Take a photo of a receipt, and AI reads the store name, date, amount, and items. Receipts from your trip stay in the local currency.\nWith Pro, assign the items and see exactly what each person owes.',
+		},
 		features: [
 			{
 				label: 'Multi-currency',
@@ -458,7 +518,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'The little things, covered.',
 			items: [
 				{ icon: 'guest', title: 'Guest mode', body: 'No sign-up — start using it right away' },
-				{ icon: 'scan', title: 'AI receipt scanning', body: 'Snap a receipt to fill in the store, amount, and items. Attach photos, too' },
+				{ icon: 'receipt', title: 'Photo attachments', body: 'Attach receipts or photos to any expense' },
 				{ icon: 'category', title: 'Categories', body: 'Set up categories to organize spending' },
 				{ icon: 'report', title: 'Easy sharing', body: 'Share payments with members without the app' },
 				{ icon: 'budget', title: 'Budget alerts', body: 'A heads-up before you overspend (Pro)' },
@@ -496,6 +556,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'Pro only',
 					rows: [
+						{ name: 'Split by item', free: false, pro: true },
 						{ name: 'Manual FX rate', free: false, pro: true },
 						{ name: 'Budgets & progress alerts', free: false, pro: true },
 						{ name: 'Offline mode', free: false, pro: true },
@@ -554,8 +615,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: 'Yes — tracking, sharing, and settling are all free. Go Pro only if you want limits like the project cap removed.',
 				},
 				{
-					q: 'Can Evere scan receipts?',
-					a: 'Yes. Just take a photo of a receipt, and AI reads the store name, date, amount, and items so you can add it as an expense right away. Receipts from abroad are read in the local currency, and you can assign each item to the people who had it. The Free plan includes 3 scans a month, and Pro is unlimited.',
+					q: 'Can it read receipts from other countries?',
+					a: 'Yes. It reads receipts printed in local languages such as Japanese, Thai, Korean, and Chinese. Dates are read the way that country writes them, and the currency is worked out from the receipt itself, so you can add the expense in the local currency.',
 				},
 				{
 					q: 'Do I need an account?',
@@ -618,18 +679,50 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: 'Prefer email? Reach us at ',
 		},
 		mock: {
-			project: 'Thailand Trip',
+			project: 'Thailand Trip 🇹🇭',
 			expenses: [
 				{ title: '🏨 Hotel', date: 'Mar 12', payer: 'Yuki', amount: '4,200 THB', sub: '≈ 124 USD' },
 				{ title: '🍽️ Dinner', date: 'Mar 12', payer: 'Ren', amount: '1,860 THB', sub: '≈ 55 USD', settled: true },
 				{ title: '🚕 Taxi', date: 'Mar 13', payer: 'Aoi', amount: '240 THB', sub: '≈ 7 USD', settled: true },
-				{ title: '☕️ Cafe', date: 'Mar 13', payer: 'Yuki', amount: '320 THB', sub: '≈ 9 USD' },
-				{ title: '🍢 Street food', date: 'Mar 13', payer: 'Aoi', amount: '450 THB', sub: '≈ 13 USD' },
+				{ title: '☕️ Cafe', date: 'Mar 13', payer: 'Mio', amount: '320 THB', sub: '≈ 9 USD' },
+				{ title: '🍽️ Baan Nook Street Kitchen', date: 'Mar 13', payer: 'Aoi', amount: '450 THB', sub: '≈ 13 USD' },
 				{ title: '🛍️ Souvenirs', date: 'Mar 14', payer: 'Ren', amount: '980 THB', sub: '≈ 29 USD' },
-				{ title: '💆 Massage', date: 'Mar 14', payer: 'Yuki', amount: '700 THB', sub: '≈ 21 USD' },
+				{ title: '💆 Massage', date: 'Mar 14', payer: 'Sora', amount: '700 THB', sub: '≈ 21 USD' },
 			],
 			settled: 'Settled',
-			toast: { title: 'New expense added', body: '🍽️ Dinner: THB 1,860', time: 'now' },
+			projects: {
+				items: [
+					{ name: 'Thailand Trip 🇹🇭', currencies: ['USD', 'THB'], members: 5 },
+					{ name: 'Liam & Emma 🫶', currencies: ['USD'], members: 2 },
+					{ name: 'My Budget', currencies: ['USD'], members: 1 },
+					{ name: 'Sarah\'s Wedding', currencies: ['USD'], members: 8, settled: true },
+				],
+				membersLabel: '{n} members',
+				membersLabelOne: '1 member',
+				settled: 'Settled',
+				createNew: 'Create a new project',
+			},
+			toast: { title: 'New expense added', body: '🍽️ Baan Nook Street Kitchen: THB 450', time: 'now' },
+			scan: {
+				title: 'Scan receipt',
+				confirmTitle: 'Review',
+				retake: 'Retake',
+				fromLibrary: 'Choose photo',
+				manual: 'Enter manually',
+				hintOk: 'Ready to scan',
+				reading: 'AI is reading your receipt',
+				merchant: 'Store',
+				paidDate: 'Paid on',
+				project: 'Project',
+				category: 'Category',
+				splitBy: 'Split',
+				equal: 'Equal',
+				byItem: 'By item',
+				total: 'Total',
+				taxIncluded: 'Tax included',
+				payer: 'Paid by',
+				members: 'Members',
+			},
 			tabs: ['Projects', 'Expenses', 'Add', 'Settle Up', 'Settings'],
 			settle: {
 				summary: 'Summary',
@@ -656,9 +749,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: 'Shopping', amount: '980 THB', sub: '≈ 29 USD', percent: 11 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 5220, owes: 2917 },
-					{ name: 'Ren', paid: 2840, owes: 2917 },
-					{ name: 'Aoi', paid: 690, owes: 2917 },
+					{ name: 'Yuki', paid: 4200, owes: 1750 },
+					{ name: 'Ren', paid: 2840, owes: 1750 },
+					{ name: 'Aoi', paid: 690, owes: 1750 },
+					{ name: 'Mio', paid: 320, owes: 1750 },
+					{ name: 'Sora', paid: 700, owes: 1750 },
 				],
 			},
 		},
@@ -680,12 +775,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: 'บันทึก', title: 'จ่ายปุ๊บ บันทึกปั๊บ' },
+				{ kicker: 'บันทึก', title: 'จ่ายปุ๊บ ถ่ายใบเสร็จปั๊บ' },
+				{ kicker: 'AI', title: 'AI บันทึกตามใบเสร็จ ทั้งชื่อร้านและรายการ' },
 				{ kicker: 'ซิงก์', title: 'ถึงมือถือทุกคนทันที' },
 				{ kicker: 'เคลียร์ยอด', title: 'แค่บันทึก ก็เห็นสถานะเคลียร์ยอดได้ทันที' },
 			],
 		},
 		featuresHeading: { eyebrow: 'ฟีเจอร์', title: 'ครบทุกอย่างที่การหารบิลต้องมี' },
+		scanFeature: {
+			label: 'สแกนใบเสร็จด้วย AI',
+			title: 'แค่ถ่ายใบเสร็จ\nก็หารตามรายการได้',
+			body: 'ถ่ายรูปใบเสร็จ แล้ว AI จะอ่านชื่อร้าน วันที่ ยอดเงิน และรายการสินค้าให้ ใบเสร็จจากต่างประเทศก็อ่านเป็นสกุลเงินท้องถิ่นได้เลย\nถ้าใช้ Pro กำหนดรายการให้แต่ละคน ก็รู้ยอดของแต่ละคนได้ทันที',
+		},
 		features: [
 			{
 				label: 'หลายสกุลเงิน',
@@ -714,7 +815,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: 'เรื่องเล็ก ๆ ก็คิดมาให้แล้ว',
 			items: [
 				{ icon: 'guest', title: 'โหมด Guest', body: 'ใช้ได้ทันที ไม่ต้องสมัครสมาชิก' },
-				{ icon: 'scan', title: 'สแกนใบเสร็จด้วย AI', body: 'ถ่ายใบเสร็จ แล้วชื่อร้าน ยอดเงิน และรายการจะถูกกรอกให้ แนบรูปได้ด้วย' },
+				{ icon: 'receipt', title: 'แนบรูปภาพ', body: 'แนบใบเสร็จหรือรูปถ่ายไว้กับรายจ่าย' },
 				{ icon: 'category', title: 'หมวดหมู่', body: 'ตั้งหมวดหมู่เพื่อจัดระเบียบรายจ่าย' },
 				{ icon: 'report', title: 'ฟีเจอร์แชร์', body: 'แชร์รายจ่ายให้เพื่อนที่ไม่มีแอปได้ง่ายๆ' },
 				{ icon: 'budget', title: 'แจ้งเตือนงบประมาณ', body: 'เตือนก่อนใช้เงินเกินงบ (Pro)' },
@@ -752,6 +853,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'เฉพาะ Pro',
 					rows: [
+						{ name: 'แบ่งตามรายการ', free: false, pro: true },
 						{ name: 'อัตราแลกเปลี่ยนด้วยตนเอง', free: false, pro: true },
 						{ name: 'ตั้งงบและแจ้งเตือนตามเกณฑ์', free: false, pro: true },
 						{ name: 'โหมดออฟไลน์', free: false, pro: true },
@@ -810,8 +912,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: 'ใช้ฟรี ทั้งบันทึก แชร์ และเคลียร์ยอด อัปเกรด Pro เฉพาะเมื่ออยากปลดล็อกขีดจำกัด เช่น จำนวนโปรเจกต์',
 				},
 				{
-					q: 'สแกนใบเสร็จได้ไหม?',
-					a: 'ได้ แค่ถ่ายรูปใบเสร็จ AI จะอ่านชื่อร้าน วันที่ ยอดเงิน และรายการสินค้า แล้วบันทึกเป็นรายจ่ายได้ทันที ใบเสร็จจากต่างประเทศก็อ่านเป็นสกุลเงินท้องถิ่นได้ และยังกำหนดได้ว่าแต่ละรายการเป็นของใคร แผน Free ใช้ได้เดือนละ 3 ครั้ง ส่วน Pro ใช้ได้ไม่จำกัด',
+					q: 'สแกนใบเสร็จจากต่างประเทศได้ไหม?',
+					a: 'ได้ อ่านใบเสร็จที่พิมพ์เป็นภาษาท้องถิ่น เช่น ภาษาญี่ปุ่น เกาหลี และจีนได้ วันที่จะอ่านตามรูปแบบของประเทศนั้น และสกุลเงินก็ดูจากสิ่งที่พิมพ์และที่อยู่บนใบเสร็จ จึงบันทึกเป็นสกุลเงินท้องถิ่นได้เลย',
 				},
 				{
 					q: 'ต้องสมัครสมาชิกไหม?',
@@ -874,18 +976,49 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: 'ติดต่อทางอีเมล: ',
 		},
 		mock: {
-			project: 'ทริปญี่ปุ่น',
+			project: 'ทริปโตเกียว 🗼',
 			expenses: [
 				{ title: '🏨 โรงแรม', date: '12 มี.ค.', payer: 'Yuki', amount: '18,000 JPY', sub: '≈ 4,100 THB' },
 				{ title: '🍽️ มื้อเย็น', date: '12 มี.ค.', payer: 'Ren', amount: '7,900 JPY', sub: '≈ 1,800 THB', settled: true },
 				{ title: '🚕 แท็กซี่', date: '13 มี.ค.', payer: 'Aoi', amount: '1,200 JPY', sub: '≈ 270 THB', settled: true },
-				{ title: '☕️ คาเฟ่', date: '13 มี.ค.', payer: 'Yuki', amount: '1,500 JPY', sub: '≈ 340 THB' },
-				{ title: '🍢 อาหารริมทาง', date: '13 มี.ค.', payer: 'Aoi', amount: '1,900 JPY', sub: '≈ 430 THB' },
+				{ title: '☕️ คาเฟ่', date: '13 มี.ค.', payer: 'Mio', amount: '1,500 JPY', sub: '≈ 340 THB' },
+				{ title: '🍽️ 屋台 はな', date: '13 มี.ค.', payer: 'Aoi', amount: '1,900 JPY', sub: '≈ 430 THB' },
 				{ title: '🛍️ ของฝาก', date: '14 มี.ค.', payer: 'Ren', amount: '5,400 JPY', sub: '≈ 1,230 THB' },
-				{ title: '🍣 ซูชิ', date: '14 มี.ค.', payer: 'Yuki', amount: '2,300 JPY', sub: '≈ 520 THB' },
+				{ title: '🍣 ซูชิ', date: '14 มี.ค.', payer: 'Sora', amount: '2,300 JPY', sub: '≈ 520 THB' },
 			],
 			settled: 'ชำระแล้ว',
-			toast: { title: 'เพิ่มรายจ่ายใหม่แล้ว', body: '🍽️ มื้อเย็น: JPY 7,900', time: 'ตอนนี้' },
+			projects: {
+				items: [
+					{ name: 'ทริปโตเกียว 🗼', currencies: ['THB', 'JPY'], members: 5 },
+					{ name: 'Ben & Amy 🫶', currencies: ['THB'], members: 2 },
+					{ name: 'รายรับรายจ่าย', currencies: ['THB'], members: 1 },
+					{ name: 'งานแต่งเพื่อน', currencies: ['THB'], members: 8, settled: true },
+				],
+				membersLabel: 'สมาชิก {n} คน',
+				settled: 'ชำระแล้ว',
+				createNew: 'สร้างโปรเจกต์ใหม่',
+			},
+			toast: { title: 'เพิ่มรายจ่ายใหม่แล้ว', body: '🍽️ 屋台 はな: JPY 1,900', time: 'ตอนนี้' },
+			scan: {
+				title: 'สแกนใบเสร็จ',
+				confirmTitle: 'ตรวจสอบรายการ',
+				retake: 'ถ่ายใหม่',
+				fromLibrary: 'เลือกรูปภาพ',
+				manual: 'กรอกเอง',
+				hintOk: 'ถ่ายได้เลย',
+				reading: 'AI กำลังอ่านใบเสร็จ',
+				merchant: 'ร้าน',
+				paidDate: 'วันที่จ่าย',
+				project: 'โปรเจกต์',
+				category: 'หมวดหมู่',
+				splitBy: 'วิธีแบ่ง',
+				equal: 'แบ่งเท่ากัน',
+				byItem: 'ตามรายการ',
+				total: 'ยอดรวม',
+				taxIncluded: 'รวมภาษีแล้ว',
+				payer: 'ผู้จ่าย',
+				members: 'สมาชิก',
+			},
 			tabs: ['โปรเจกต์', 'ค่าใช้จ่าย', 'เพิ่ม', 'ชำระบัญชี', 'ตั้งค่า'],
 			settle: {
 				summary: 'สรุป',
@@ -912,9 +1045,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: 'ช้อปปิ้ง', amount: '5,400 JPY', sub: '≈ 1,230 THB', percent: 14 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 21800, owes: 12733 },
-					{ name: 'Ren', paid: 13300, owes: 12733 },
-					{ name: 'Aoi', paid: 3100, owes: 12733 },
+					{ name: 'Yuki', paid: 18000, owes: 7640 },
+					{ name: 'Ren', paid: 13300, owes: 7640 },
+					{ name: 'Aoi', paid: 3100, owes: 7640 },
+					{ name: 'Mio', paid: 1500, owes: 7640 },
+					{ name: 'Sora', paid: 2300, owes: 7640 },
 				],
 			},
 		},
@@ -936,12 +1071,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: '기록', title: '냈으면 그 자리에서 기록.' },
+				{ kicker: '기록', title: '결제 후엔, 영수증만 찍으면 끝.' },
+				{ kicker: 'AI', title: '가게명도 품목도, AI가 그대로 기록해요.' },
 				{ kicker: '동기화', title: '모두의 폰에 바로.' },
 				{ kicker: '정산', title: '기록만 하면, 정산 상황이 한눈에.' },
 			],
 		},
 		featuresHeading: { eyebrow: '기능', title: '더치페이에 필요한 건 다 있습니다.' },
+		scanFeature: {
+			label: 'AI 영수증 스캔',
+			title: '찍기만 하면,\n품목별로 더치페이.',
+			body: '영수증을 찍으면 AI가 상호명·날짜·금액·품목을 읽어요. 여행지의 영수증도 현지 통화 그대로 인식해요.\nPro라면 품목별로 지정해서 한 사람 한 사람의 금액까지 바로 볼 수 있어요.',
+		},
 		features: [
 			{
 				label: '멀티 통화',
@@ -970,7 +1111,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '작은 것까지 챙겼습니다.',
 			items: [
 				{ icon: 'guest', title: '게스트 모드', body: '계정 등록 없이 바로 사용 가능' },
-				{ icon: 'scan', title: 'AI 영수증 스캔', body: '영수증을 찍기만 하면 상호명·금액·품목을 자동 입력. 사진 첨부도' },
+				{ icon: 'receipt', title: '이미지 첨부', body: '영수증이나 가게 사진을 지출에 첨부' },
 				{ icon: 'category', title: '카테고리 관리', body: '카테고리를 설정해 지출 정리' },
 				{ icon: 'report', title: '공유 기능', body: '앱이 없는 멤버에게도 간편하게 지출 공유' },
 				{ icon: 'budget', title: '예산 알림', body: '예산 초과 전에 미리 알림 (Pro)' },
@@ -1008,6 +1149,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'Pro 전용',
 					rows: [
+						{ name: '품목별 나누기', free: false, pro: true },
 						{ name: '수동 환율 입력', free: false, pro: true },
 						{ name: '예산 설정·도달 알림', free: false, pro: true },
 						{ name: '오프라인 모드', free: false, pro: true },
@@ -1066,8 +1208,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: '네. 기록·공유·정산까지 평소 쓰는 기능은 모두 무료입니다. 프로젝트 수 같은 제한을 없애고 싶을 때만 Pro를 쓰세요.',
 				},
 				{
-					q: '영수증을 스캔할 수 있나요?',
-					a: '네. 영수증을 찍기만 하면 AI가 상호명·날짜·금액·품목을 읽어, 그대로 지출로 등록할 수 있어요. 여행지의 영수증도 현지 통화 그대로 읽고, 품목마다 누구 몫인지 지정해서 나눌 수도 있어요. Free 플랜은 월 3회까지, Pro는 무제한으로 이용할 수 있어요.',
+					q: '해외 영수증도 스캔할 수 있나요?',
+					a: '네. 일본어·태국어·중국어 등 현지 언어로 인쇄된 영수증도 읽을 수 있어요. 날짜는 그 나라의 표기 방식에 맞춰 읽고, 통화도 인쇄 내용과 주소로 판단하기 때문에 현지 통화 그대로 등록할 수 있어요.',
 				},
 				{
 					q: '회원가입이 필요한가요?',
@@ -1130,18 +1272,49 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: '이메일로 연락하기: ',
 		},
 		mock: {
-			project: '태국 여행',
+			project: '태국 여행 🇹🇭',
 			expenses: [
 				{ title: '🏨 호텔', date: '3월 12일', payer: 'Yuki', amount: '4,200 THB', sub: '≈ 168,000 KRW' },
 				{ title: '🍽️ 저녁 식사', date: '3월 12일', payer: 'Ren', amount: '1,860 THB', sub: '≈ 74,400 KRW', settled: true },
 				{ title: '🚕 택시', date: '3월 13일', payer: 'Aoi', amount: '240 THB', sub: '≈ 9,600 KRW', settled: true },
-				{ title: '☕️ 카페', date: '3월 13일', payer: 'Yuki', amount: '320 THB', sub: '≈ 12,800 KRW' },
-				{ title: '🍢 길거리 음식', date: '3월 13일', payer: 'Aoi', amount: '450 THB', sub: '≈ 18,000 KRW' },
+				{ title: '☕️ 카페', date: '3월 13일', payer: 'Mio', amount: '320 THB', sub: '≈ 12,800 KRW' },
+				{ title: '🍽️ Baan Nook Street Kitchen', date: '3월 13일', payer: 'Aoi', amount: '450 THB', sub: '≈ 18,000 KRW' },
 				{ title: '🛍️ 기념품', date: '3월 14일', payer: 'Ren', amount: '980 THB', sub: '≈ 39,200 KRW' },
-				{ title: '💆 마사지', date: '3월 14일', payer: 'Yuki', amount: '700 THB', sub: '≈ 28,000 KRW' },
+				{ title: '💆 마사지', date: '3월 14일', payer: 'Sora', amount: '700 THB', sub: '≈ 28,000 KRW' },
 			],
 			settled: '정산 완료',
-			toast: { title: '새로운 지출이 추가되었습니다', body: '🍽️ 저녁 식사: THB 1,860', time: '지금' },
+			projects: {
+				items: [
+					{ name: '태국 여행 🇹🇭', currencies: ['KRW', 'THB'], members: 5 },
+					{ name: '민준 & 서연 🫶', currencies: ['KRW'], members: 2 },
+					{ name: '내 가계부', currencies: ['KRW'], members: 1 },
+					{ name: '친구 결혼식', currencies: ['KRW'], members: 8, settled: true },
+				],
+				membersLabel: '멤버 {n}명',
+				settled: '정산 완료',
+				createNew: '새 프로젝트 만들기',
+			},
+			toast: { title: '새로운 지출이 추가되었습니다', body: '🍽️ Baan Nook Street Kitchen: THB 450', time: '지금' },
+			scan: {
+				title: '영수증 스캔',
+				confirmTitle: '내용 확인',
+				retake: '다시 찍기',
+				fromLibrary: '사진에서 선택',
+				manual: '직접 입력',
+				hintOk: '이대로 촬영하면 돼요',
+				reading: 'AI가 영수증을 읽고 있어요',
+				merchant: '가게명',
+				paidDate: '지불 날짜',
+				project: '프로젝트',
+				category: '카테고리',
+				splitBy: '나누는 방법',
+				equal: '균등',
+				byItem: '품목별',
+				total: '합계',
+				taxIncluded: '세금 포함',
+				payer: '지불자',
+				members: '멤버',
+			},
 			tabs: ['프로젝트', '지출', '추가', '정산', '설정'],
 			settle: {
 				summary: '요약',
@@ -1168,9 +1341,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: '쇼핑', amount: '980 THB', sub: '≈ 39,200 KRW', percent: 11 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 5220, owes: 2917 },
-					{ name: 'Ren', paid: 2840, owes: 2917 },
-					{ name: 'Aoi', paid: 690, owes: 2917 },
+					{ name: 'Yuki', paid: 4200, owes: 1750 },
+					{ name: 'Ren', paid: 2840, owes: 1750 },
+					{ name: 'Aoi', paid: 690, owes: 1750 },
+					{ name: 'Mio', paid: 320, owes: 1750 },
+					{ name: 'Sora', paid: 700, owes: 1750 },
 				],
 			},
 		},
@@ -1192,12 +1367,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: '记录', title: '付了钱，当场记一笔。' },
+				{ kicker: '记录', title: '付了钱，拍下收据就好。' },
+				{ kicker: 'AI', title: '店名和品项，AI 照着收据记下。' },
 				{ kicker: '同步', title: '立刻出现在每个人的手机上。' },
 				{ kicker: '结算', title: '只要记账，结算进度一目了然。' },
 			],
 		},
 		featuresHeading: { eyebrow: '功能', title: 'AA 制需要的，这里都有。' },
+		scanFeature: {
+			label: 'AI 扫描收据',
+			title: '拍一下，\n按品项分摊。',
+			body: '拍下收据，AI 就会读取店名、日期、金额和品项。旅行时的收据，也按当地货币读取。\n用 Pro 按品项分配，每个人该付多少一目了然。',
+		},
 		features: [
 			{
 				label: '多币种',
@@ -1226,7 +1407,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '细节，也都想到了。',
 			items: [
 				{ icon: 'guest', title: '访客模式', body: '无需注册账号，立即可用' },
-				{ icon: 'scan', title: 'AI 扫描收据', body: '拍下收据，自动填写店名、金额和品项。也能附加照片' },
+				{ icon: 'receipt', title: '图片附件', body: '把收据或店铺照片附在支出里' },
 				{ icon: 'category', title: '分类管理', body: '设置分类整理支出' },
 				{ icon: 'report', title: '共享功能', body: '没装应用的成员也能轻松共享支出' },
 				{ icon: 'budget', title: '预算提醒', body: '超支之前，提前提醒（Pro）' },
@@ -1264,6 +1445,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'Pro 专属',
 					rows: [
+						{ name: '按品项分摊', free: false, pro: true },
 						{ name: '手动汇率', free: false, pro: true },
 						{ name: '预算与进度提醒', free: false, pro: true },
 						{ name: '离线模式', free: false, pro: true },
@@ -1322,8 +1504,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: '免费。记录、共享、结算这些日常功能全部免费，想解除项目数量等限制时再升级 Pro。',
 				},
 				{
-					q: '可以扫描收据吗？',
-					a: '可以。只要拍下收据，AI 就会读取店名、日期、金额和品项，直接记录为支出。旅行时的收据也能按当地货币读取，还可以为每个品项指定由谁承担。免费方案每月可用 3 次，Pro 不限次数。',
+					q: '可以扫描国外的收据吗？',
+					a: '可以。用日语、泰语、韩语等当地语言印的收据也能读取。日期会按照当地的写法读取，货币也会根据收据上的内容和地址判断，所以可以直接按当地货币记录。',
 				},
 				{
 					q: '需要注册账号吗？',
@@ -1386,18 +1568,49 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: '也可以直接发邮件至：',
 		},
 		mock: {
-			project: '泰国之旅',
+			project: '泰国之旅🇹🇭',
 			expenses: [
 				{ title: '🏨 酒店', date: '3月12日', payer: 'Yuki', amount: '4,200 THB', sub: '≈ 890 CNY' },
 				{ title: '🍽️ 晚餐', date: '3月12日', payer: 'Ren', amount: '1,860 THB', sub: '≈ 395 CNY', settled: true },
 				{ title: '🚕 出租车', date: '3月13日', payer: 'Aoi', amount: '240 THB', sub: '≈ 51 CNY', settled: true },
-				{ title: '☕️ 咖啡', date: '3月13日', payer: 'Yuki', amount: '320 THB', sub: '≈ 68 CNY' },
-				{ title: '🍢 街边小吃', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 96 CNY' },
+				{ title: '☕️ 咖啡', date: '3月13日', payer: 'Mio', amount: '320 THB', sub: '≈ 68 CNY' },
+				{ title: '🍽️ Baan Nook Street Kitchen', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 96 CNY' },
 				{ title: '🛍️ 纪念品', date: '3月14日', payer: 'Ren', amount: '980 THB', sub: '≈ 209 CNY' },
-				{ title: '💆 按摩', date: '3月14日', payer: 'Yuki', amount: '700 THB', sub: '≈ 149 CNY' },
+				{ title: '💆 按摩', date: '3月14日', payer: 'Sora', amount: '700 THB', sub: '≈ 149 CNY' },
 			],
 			settled: '已结算',
-			toast: { title: '新增了一笔支出', body: '🍽️ 晚餐: THB 1,860', time: '现在' },
+			projects: {
+				items: [
+					{ name: '泰国之旅🇹🇭', currencies: ['CNY', 'THB'], members: 5 },
+					{ name: '阿杰 & 小雨 🫶', currencies: ['CNY'], members: 2 },
+					{ name: '我的账本', currencies: ['CNY'], members: 1 },
+					{ name: '朋友婚礼', currencies: ['CNY'], members: 8, settled: true },
+				],
+				membersLabel: '{n} 人参与',
+				settled: '已结算',
+				createNew: '创建新项目',
+			},
+			toast: { title: '新增了一笔支出', body: '🍽️ Baan Nook Street Kitchen: THB 450', time: '现在' },
+			scan: {
+				title: '扫描收据',
+				confirmTitle: '确认内容',
+				retake: '重新拍摄',
+				fromLibrary: '从照片选择',
+				manual: '手动输入',
+				hintOk: '可以拍摄了',
+				reading: 'AI 正在读取收据',
+				merchant: '商家',
+				paidDate: '支付日期',
+				project: '项目',
+				category: '类别',
+				splitBy: '分摊方式',
+				equal: '平均分摊',
+				byItem: '按品项',
+				total: '合计',
+				taxIncluded: '含税额',
+				payer: '支付者',
+				members: '成员',
+			},
 			tabs: ['项目', '支出', '添加', '结算', '设置'],
 			settle: {
 				summary: '摘要',
@@ -1424,9 +1637,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: '购物', amount: '980 THB', sub: '≈ 208 CNY', percent: 11 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 5220, owes: 2917 },
-					{ name: 'Ren', paid: 2840, owes: 2917 },
-					{ name: 'Aoi', paid: 690, owes: 2917 },
+					{ name: 'Yuki', paid: 4200, owes: 1750 },
+					{ name: 'Ren', paid: 2840, owes: 1750 },
+					{ name: 'Aoi', paid: 690, owes: 1750 },
+					{ name: 'Mio', paid: 320, owes: 1750 },
+					{ name: 'Sora', paid: 700, owes: 1750 },
 				],
 			},
 		},
@@ -1448,12 +1663,18 @@ export const lp: Record<LpLocale, LpDict> = {
 		},
 		story: {
 			scenes: [
-				{ kicker: '記錄', title: '付了錢，當場記一筆。' },
+				{ kicker: '記錄', title: '付了錢，拍下收據就好。' },
+				{ kicker: 'AI', title: '店名和品項，AI 照著收據記下。' },
 				{ kicker: '同步', title: '立刻出現在每個人的手機上。' },
 				{ kicker: '結算', title: '只要記帳，結算進度一目了然。' },
 			],
 		},
 		featuresHeading: { eyebrow: '功能', title: '分帳需要的，這裡都有。' },
+		scanFeature: {
+			label: 'AI 掃描收據',
+			title: '拍一下，\n按品項分攤。',
+			body: '拍下收據，AI 就會讀取店名、日期、金額和品項。旅行時的收據，也按當地貨幣讀取。\n用 Pro 按品項分配，每個人該付多少一目了然。',
+		},
 		features: [
 			{
 				label: '多幣別',
@@ -1482,7 +1703,7 @@ export const lp: Record<LpLocale, LpDict> = {
 			title: '細節，也都想到了。',
 			items: [
 				{ icon: 'guest', title: '訪客模式', body: '不需註冊帳號，立即可用' },
-				{ icon: 'scan', title: 'AI 掃描收據', body: '拍下收據，自動填寫店名、金額和品項。也能附加照片' },
+				{ icon: 'receipt', title: '圖片附件', body: '把收據或店家照片附在支出裡' },
 				{ icon: 'category', title: '分類管理', body: '設定分類整理支出' },
 				{ icon: 'report', title: '共享功能', body: '沒裝 App 的成員也能輕鬆共享支出' },
 				{ icon: 'budget', title: '預算提醒', body: '超支之前，先提醒你（Pro）' },
@@ -1520,6 +1741,7 @@ export const lp: Record<LpLocale, LpDict> = {
 				{
 					label: 'Pro 專屬',
 					rows: [
+						{ name: '按品項分攤', free: false, pro: true },
 						{ name: '手動匯率', free: false, pro: true },
 						{ name: '預算與進度提醒', free: false, pro: true },
 						{ name: '離線模式', free: false, pro: true },
@@ -1578,8 +1800,8 @@ export const lp: Record<LpLocale, LpDict> = {
 					a: '免費。記錄、共享、結算這些日常功能全部免費，想解除專案數量等限制時再升級 Pro。',
 				},
 				{
-					q: '可以掃描收據嗎？',
-					a: '可以。只要拍下收據，AI 就會讀取店名、日期、金額和品項，直接記錄為支出。旅行時的收據也能按當地貨幣讀取，還可以為每個品項指定由誰負擔。免費方案每月可使用 3 次，Pro 不限次數。',
+					q: '可以掃描國外的收據嗎？',
+					a: '可以。用日文、泰文、韓文等當地語言印的收據也能讀取。日期會依照當地的寫法讀取，貨幣也會根據收據上的內容和地址判斷，所以可以直接按當地貨幣記錄。',
 				},
 				{
 					q: '需要註冊帳號嗎？',
@@ -1642,18 +1864,49 @@ export const lp: Record<LpLocale, LpDict> = {
 			mailNote: '也可以直接寄信至：',
 		},
 		mock: {
-			project: '泰國之旅',
+			project: '泰國之旅🇹🇭',
 			expenses: [
 				{ title: '🏨 飯店', date: '3月12日', payer: 'Yuki', amount: '4,200 THB', sub: '≈ 4,000 TWD' },
 				{ title: '🍽️ 晚餐', date: '3月12日', payer: 'Ren', amount: '1,860 THB', sub: '≈ 1,770 TWD', settled: true },
 				{ title: '🚕 計程車', date: '3月13日', payer: 'Aoi', amount: '240 THB', sub: '≈ 230 TWD', settled: true },
-				{ title: '☕️ 咖啡', date: '3月13日', payer: 'Yuki', amount: '320 THB', sub: '≈ 300 TWD' },
-				{ title: '🍢 路邊攤', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 430 TWD' },
+				{ title: '☕️ 咖啡', date: '3月13日', payer: 'Mio', amount: '320 THB', sub: '≈ 300 TWD' },
+				{ title: '🍽️ Baan Nook Street Kitchen', date: '3月13日', payer: 'Aoi', amount: '450 THB', sub: '≈ 430 TWD' },
 				{ title: '🛍️ 紀念品', date: '3月14日', payer: 'Ren', amount: '980 THB', sub: '≈ 930 TWD' },
-				{ title: '💆 按摩', date: '3月14日', payer: 'Yuki', amount: '700 THB', sub: '≈ 660 TWD' },
+				{ title: '💆 按摩', date: '3月14日', payer: 'Sora', amount: '700 THB', sub: '≈ 660 TWD' },
 			],
 			settled: '已結算',
-			toast: { title: '新增了一筆支出', body: '🍽️ 晚餐: THB 1,860', time: '現在' },
+			projects: {
+				items: [
+					{ name: '泰國之旅🇹🇭', currencies: ['TWD', 'THB'], members: 5 },
+					{ name: '阿傑 & 小雨 🫶', currencies: ['TWD'], members: 2 },
+					{ name: '我的記帳本', currencies: ['TWD'], members: 1 },
+					{ name: '朋友婚禮', currencies: ['TWD'], members: 8, settled: true },
+				],
+				membersLabel: '{n} 人參與',
+				settled: '已結算',
+				createNew: '建立新專案',
+			},
+			toast: { title: '新增了一筆支出', body: '🍽️ Baan Nook Street Kitchen: THB 450', time: '現在' },
+			scan: {
+				title: '掃描收據',
+				confirmTitle: '確認內容',
+				retake: '重新拍攝',
+				fromLibrary: '從照片選擇',
+				manual: '手動輸入',
+				hintOk: '可以拍攝了',
+				reading: 'AI 正在讀取收據',
+				merchant: '店家',
+				paidDate: '支付日期',
+				project: '專案',
+				category: '類別',
+				splitBy: '分攤方式',
+				equal: '平均分攤',
+				byItem: '按品項',
+				total: '合計',
+				taxIncluded: '內含稅',
+				payer: '支付者',
+				members: '成員',
+			},
 			tabs: ['專案', '支出', '新增', '結算', '設置'],
 			settle: {
 				summary: '摘要',
@@ -1680,9 +1933,11 @@ export const lp: Record<LpLocale, LpDict> = {
 					{ icon: '🛍️', name: '購物', amount: '980 THB', sub: '≈ 930 TWD', percent: 11 },
 				],
 				members: [
-					{ name: 'Yuki', paid: 5220, owes: 2917 },
-					{ name: 'Ren', paid: 2840, owes: 2917 },
-					{ name: 'Aoi', paid: 690, owes: 2917 },
+					{ name: 'Yuki', paid: 4200, owes: 1750 },
+					{ name: 'Ren', paid: 2840, owes: 1750 },
+					{ name: 'Aoi', paid: 690, owes: 1750 },
+					{ name: 'Mio', paid: 320, owes: 1750 },
+					{ name: 'Sora', paid: 700, owes: 1750 },
 				],
 			},
 		},

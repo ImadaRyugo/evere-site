@@ -1,7 +1,7 @@
 ---
-// 実アプリの「支出」タブと「精算」タブを再現したモック。
-// 数秒ごとに2画面が自動で切り替わる（lp-animations.ts の initPhoneScreenCycle）。
-// 構造・配色は apps/mobile/app/(tabs)/expenses.tsx / settlement.tsx / _layout.tsx に準拠:
+// 実アプリの「プロジェクト」「支出」「精算」タブを再現したモック。
+// ヒーローはプロジェクト一覧。ストーリーのスクロールで支出 → 精算へ進む（lp-animations.ts の initStory）。
+// 構造・配色は apps/mobile/app/(tabs)/projects.tsx / expenses.tsx / settlement.tsx / _layout.tsx に準拠:
 //   支出: Folder+プロジェクト名ヘッダー / カード(タイトル+日付+支払者ピル / 金額+換算+精算済バッジ)
 //   精算: サマリーカード(総支払い数・総額) / 精算フローカード / レポート共有ボタン
 //   タブ: Folder / ReceiptText / PlusCircle / Calculator / Settings (lucide)
@@ -15,7 +15,7 @@ interface Props {
 
 const { dict } = Astro.props;
 const { mock } = dict;
-const { settle } = mock;
+const { settle, projects } = mock;
 
 // lucide icons (ISC License) — アプリと同じアイコンセット
 const icons = {
@@ -45,15 +45,145 @@ const icons = {
 	],
 	sliders: ['M21 4h-7', 'M10 4H3', 'M21 12h-9', 'M8 12H3', 'M21 20h-5', 'M12 20H3'],
 	check: ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z', 'm9 12 2 2 4-4'],
+	pin: [
+		'M12 17v5',
+		'M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z',
+	],
+	users: [
+		'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2',
+		'M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+		'M22 21v-2a4 4 0 0 0-3-3.87',
+		'M16 3.13a4 4 0 0 1 0 7.75',
+	],
 };
 
 const tabIcons = [icons.folder, icons.receipt, icons.plusCircle, icons.calculator, icons.settings];
-// 支出タブ(1) ⇄ 精算タブ(3) を自動で行き来する
-const initialTab = 1;
+// ヒーローはプロジェクトのタブ(0)。ストーリーで支出(1) → 精算(3) へ
+const initialTab = 0;
 
 // 支払い比較チャート: BarChart.tsx と同様に最大値でスケール（最低4%）
 const chartMax = Math.max(...settle.members.flatMap((m) => [m.paid, m.owes]));
 const barPct = (v: number) => Math.max(4, Math.round((v / chartMax) * 100));
+
+// ストーリーS1（払ったら、レシートを撮るだけ。）: アプリのレシートの読み取りを、そのままの見た目と順番で再現する
+// （apps/mobile/components/receipt/ReceiptScanScreen.tsx・ReceiptCameraStep.tsx・ScanStage.tsx・PrinterBar.tsx・ReceiptConfirm.tsx）。
+// 読み取ったレシートは一覧の5枚目として登録される流れなので、合計をそのカードの金額に合わせる。
+// アプリでは読み取った店名が支払いの名前に、AI が選んだカテゴリ（食費 🍽️）がアイコンになるので、カードの名前も店名にしている（lp.ts）
+// （精算画面の件数・合計と食い違わないように、新しいカードは足さない）。
+// 旅行先の通貨ごとに用意する（タイ語版のモックは日本旅行なので、日本の屋台のレシート）。店名は架空
+const scanCardIndex = 4;
+const scanCard = mock.expenses[scanCardIndex];
+const scanCurrency = scanCard?.amount.split(' ').pop() ?? 'THB';
+type PhotoLine = [string, string?] | 'rule' | { big: [string, string] } | { center: string; bold?: boolean };
+const scanReceipts: Record<
+	string,
+	{
+		merchant: string;
+		symbol: string;
+		decimals: number;
+		tax: number;
+		items: { name: string; qty: number; price: number }[];
+		photo: PhotoLine[];
+		code: string;
+	}
+> = {
+	THB: {
+		merchant: 'Baan Nook Street Kitchen',
+		symbol: '฿',
+		decimals: 2,
+		// 価格は VAT 7% 込み（450 × 7 / 107）
+		tax: 29.44,
+		items: [
+			{ name: 'Pad Thai Goong', qty: 1, price: 120 },
+			{ name: 'Som Tam Thai', qty: 1, price: 80 },
+			{ name: 'Moo Ping', qty: 3, price: 90 },
+			{ name: 'Mango Sticky Rice', qty: 1, price: 100 },
+			{ name: 'Thai Iced Tea', qty: 2, price: 60 },
+		],
+		photo: [
+			{ center: 'BAAN NOOK STREET KITCHEN', bold: true },
+			{ center: 'Sukhumvit Soi 38, Bangkok' },
+			{ center: 'TAX INVOICE (ABB)' },
+			'rule',
+			['Date 13/03/2026', '19:42'],
+			['Table 4', 'Guests 3'],
+			'rule',
+			['1 Pad Thai Goong', '120.00'],
+			['1 Som Tam Thai', '80.00'],
+			['3 Moo Ping', '90.00'],
+			['1 Mango Sticky Rice', '100.00'],
+			['2 Thai Iced Tea', '60.00'],
+			'rule',
+			{ big: ['TOTAL', '450.00'] },
+			['Vatable', '420.56'],
+			['VAT 7%', '29.44'],
+			['CASH', '500.00'],
+			['CHANGE', '50.00'],
+			'rule',
+			{ center: 'THANK YOU · SEE YOU AGAIN' },
+		],
+		code: '*0000 4412 0313*',
+	},
+	JPY: {
+		merchant: '屋台 はな',
+		symbol: '¥',
+		decimals: 0,
+		// 内税（食べ物 8%: 1,300 → 96、お酒 10%: 600 → 54）
+		tax: 150,
+		items: [
+			{ name: '焼き鳥', qty: 4, price: 800 },
+			{ name: 'たこ焼き', qty: 1, price: 500 },
+			{ name: '生ビール', qty: 2, price: 600 },
+		],
+		photo: [
+			{ center: '屋台 はな', bold: true },
+			{ center: '東京都台東区浅草' },
+			{ center: 'TEL 03-0000-0000' },
+			'rule',
+			['2026年03月13日(金)', '20:15'],
+			['レシート No.0042', '担当 01'],
+			'rule',
+			['焼き鳥 4本', '¥800'],
+			['たこ焼き', '¥500'],
+			['生ビール ×2', '¥600'],
+			'rule',
+			['小計', '¥1,900'],
+			{ big: ['合計', '¥1,900'] },
+			['(8%対象', '¥1,300)'],
+			['(内消費税等', '¥96)'],
+			['(10%対象', '¥600)'],
+			['(内消費税等', '¥54)'],
+			['お預り', '¥2,000'],
+			['お釣り', '¥100'],
+			'rule',
+			{ center: 'ありがとうございました' },
+		],
+		code: '*0000 0042 0313*',
+	},
+};
+const scanReceipt = scanReceipts[scanCurrency] ?? scanReceipts.THB;
+const scanTotal = scanReceipt.items.reduce((sum, it) => sum + it.price, 0);
+const scanAmount = (v: number) =>
+	v.toLocaleString('en-US', { minimumFractionDigits: scanReceipt.decimals, maximumFractionDigits: scanReceipt.decimals });
+const scanFood = settle.categories.find((c) => c.icon === '🍽️') ?? settle.categories[0];
+const scanMembers = settle.members.map((m) => m.name);
+const scanDate = '2026-03-13';
+// レシートの下のバーコード（アプリの Barcode と同じ作り方。内容から決まる縞）
+const barcode = (seed: string) => {
+	let hash = 0;
+	for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+	const bars: { x: number; w: number }[] = [];
+	let x = 0;
+	while (x < 236) {
+		hash = (Math.imul(hash, 1103515245) + 12345) >>> 0;
+		const w = 1 + (hash % 3);
+		bars.push({ x, w });
+		x += w + 1 + ((hash >> 4) % 3);
+	}
+	return bars;
+};
+const scanPhotoBars = barcode(scanReceipt.code);
+const scanPaperBars = barcode(scanReceipt.merchant + scanTotal);
 ---
 
 <div class="lp-phone" data-phone>
@@ -78,6 +208,44 @@ const barPct = (v: number) => Math.max(4, Math.round((v / chartMax) * 100));
 			<span class="t-time">{mock.toast.time}</span>
 		</div>
 
+		<!-- ヒーロー: プロジェクトのタブ（projects.tsx）。1つ目が選択中（ピン + 太い枠）。
+		     ストーリーに入ると「支出」のタブを押して、このプロジェクトの支出一覧へ切り替わる（lp-animations.ts の initStory） -->
+		<div class="lpp" data-phone-projects>
+			{projects.items.map((p, i) => (
+				<div class:list={['lpp-card', { active: i === 0 }]}>
+					<svg class="lpp-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+						{icons.pin.map((d) => <path d={d} />)}
+					</svg>
+					<div class="lpp-head">
+						<span class="lpp-name">{p.name}</span>
+						{p.settled && (
+							<span class="lpp-settled">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									{icons.check.map((d) => <path d={d} />)}
+								</svg>
+								{projects.settled}
+							</span>
+						)}
+					</div>
+					<div class="lpp-cur">
+						{p.currencies.map((c, j) => <span class:list={['lpp-badge', { base: j === 0 }]}>{c}</span>)}
+					</div>
+					<div class="lpp-foot">
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+						<span class="lpp-members">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								{icons.users.map((d) => <path d={d} />)}
+							</svg>
+							{(p.members === 1 && projects.membersLabelOne) || projects.membersLabel.replace('{n}', String(p.members))}
+						</span>
+					</div>
+				</div>
+			))}
+			<div class="lpp-new">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+				{projects.createNew}
+			</div>
+		</div>
 		<div class="lp-phone-header">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 				{icons.folder.map((d) => <path d={d} />)}
@@ -91,8 +259,8 @@ const barPct = (v: number) => Math.max(4, Math.round((v / chartMax) * 100));
 		<div class="lp-phone-views">
 			<!-- 支出タブ -->
 			<div class="lp-phone-view is-active" data-phone-view="expenses">
-				{mock.expenses.map((e) => (
-					<div class="lpx-card" data-phone-item>
+				{mock.expenses.map((e, i) => (
+					<div class="lpx-card" data-phone-item data-scan-target={i === scanCardIndex ? '' : undefined}>
 						<div class="lpx-left">
 							<div class="lpx-title">{e.title}</div>
 							<div class="lpx-meta">
@@ -207,6 +375,129 @@ const barPct = (v: number) => Math.max(4, Math.round((v / chartMax) * 100));
 			</div>
 		</div>
 
+		<!-- ストーリーS1: レシートの読み取り（アプリの画面を 393×852pt のまま組んで、フォンの幅に縮める。lp-animations.ts の initStory）
+		     撮る → 浮いて四隅が吸着 → AI の光 → 上のプリンターへ吸い込まれる → 確認の紙が印刷されて出てくる → 角をめくってちぎって登録 → 完了 → 一覧へ -->
+		<div class="lpsc" data-phone-scan aria-hidden="true">
+			<div class="lpsc-app" data-scan-app>
+				<div class="lpsc-bar">
+					<span class="lpsc-x">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+					</span>
+					<span class="lpsc-title">
+						<span data-scan-title="camera">{mock.scan.title}</span>
+						<span data-scan-title="review">{mock.scan.confirmTitle}</span>
+					</span>
+					<span class="lpsc-retake" data-scan-retake>{mock.scan.retake}</span>
+				</div>
+
+				<!-- 撮影の画面（ReceiptCameraStep） -->
+				<div class="lpsc-cam" data-scan-cam>
+					<div class="lpsc-finder">
+						<div class="lpsc-bg" data-scan-bg></div>
+						<span class="lpsc-hint" data-scan-hint>{mock.scan.hintOk}</span>
+						<span class="lpsc-torch" data-scan-hint>
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4"></path><path d="M7 2h11v4c0 2-2 2-2 4v1"></path><path d="M11 6h7"></path><path d="m2 2 20 20"></path></svg>
+						</span>
+						<div class="lpsc-flash" data-scan-flash></div>
+					</div>
+					<div class="lpsc-quota"></div>
+					<div class="lpsc-shutterrow">
+						<div class="lpsc-ctrl" data-scan-ctrl>
+							<span class="side">{mock.scan.fromLibrary}</span>
+							<span class="lpsc-shutter" data-scan-shutter><i></i></span>
+							<span class="side end">{mock.scan.manual}</span>
+						</div>
+						<div class="lpsc-reading" data-scan-reading><span data-scan-shimmer>{mock.scan.reading}</span></div>
+					</div>
+				</div>
+
+				<!-- 撮ったレシート（ScanStage）。ファインダーの位置に重ねる。排出口より上は描かない -->
+				<div class="lpsc-stage">
+					<div class="lpsc-feed">
+						<div class="lpsc-rc" data-scan-rc>
+							<div class="lpsc-photo">
+								{scanReceipt.photo.map((line) =>
+									line === 'rule' ? (
+										<i class="rule"></i>
+									) : Array.isArray(line) ? (
+										<span class="row"><span>{line[0]}</span><span>{line[1]}</span></span>
+									) : 'big' in line ? (
+										<span class="row big"><span>{line.big[0]}</span><span>{line.big[1]}</span></span>
+									) : (
+										<span class:list={['center', { bold: line.bold }]}>{line.center}</span>
+									),
+								)}
+								<svg class="bars" viewBox="0 0 236 34" preserveAspectRatio="none">
+									{scanPhotoBars.map((bar) => <rect x={bar.x} y="0" width={bar.w} height="34"></rect>)}
+								</svg>
+								<span class="center code">{scanReceipt.code}</span>
+							</div>
+							<!-- AI の光（iPhone の AI の色。輪郭を上から両側へ回って一周する） -->
+							<div class="lpsc-glow" data-scan-glow>
+								<i class="g1"><b></b></i>
+								<i class="g2"><b></b></i>
+								<i class="g3"><b></b></i>
+							</div>
+						</div>
+					</div>
+					<span class="lpsc-corner tl" data-scan-corner></span>
+					<span class="lpsc-corner tr" data-scan-corner></span>
+					<span class="lpsc-corner br" data-scan-corner></span>
+					<span class="lpsc-corner bl" data-scan-corner></span>
+				</div>
+
+				<!-- 確認の紙（ReceiptConfirm）。プリンターの排出口から少しずつ印刷されて出てくる -->
+				<div class="lpsc-paperclip">
+					<div class="lpsc-paper" data-scan-paper>
+						<div class="logo">EVERE</div>
+						<div class="logo-sub">RECEIPT SCAN</div>
+						<i class="rule"></i>
+						<div class="row"><span class="label">{mock.scan.merchant}</span><span class="field">{scanReceipt.merchant}</span></div>
+						<div class="row"><span class="label">{mock.scan.paidDate}</span><span class="field mono">{scanDate}</span></div>
+						<div class="row">
+							<span class="label">{mock.scan.project}</span>
+							<span class="field">{mock.project}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg></span>
+						</div>
+						<div class="row mid">
+							<span class="label">{mock.scan.category}</span>
+							<span class="chip"><b class="ai">AI</b>{scanFood.icon} {scanFood.name}</span>
+						</div>
+						<div class="row mid">
+							<span class="label">{mock.scan.splitBy}</span>
+							<span class="switch"><span class="on">{mock.scan.equal}</span><span>{mock.scan.byItem}</span></span>
+						</div>
+						<i class="rule"></i>
+						{scanReceipt.items.map((it) => (
+							<div class="row item"><span class="name">{it.name} <span class="qty">×{it.qty}</span></span><span class="mono">{scanAmount(it.price)}</span></div>
+						))}
+						<i class="rule"></i>
+						<div class="row total">
+							<span class="total-label">{mock.scan.total} {scanCurrency}</span>
+							<span class="field total-value">{scanReceipt.symbol}{scanAmount(scanTotal)}</span>
+						</div>
+						<div class="conv">({mock.scan.taxIncluded} {scanReceipt.symbol}{scanAmount(scanReceipt.tax)})</div>
+						<div class="conv">{scanCard?.sub}</div>
+						<i class="rule"></i>
+						<div class="section">{mock.scan.payer}</div>
+						<div class="chips">{scanMembers.map((name) => <span class:list={['pchip', { on: name === scanCard?.payer }]}>{name}</span>)}</div>
+						<div class="section">{mock.scan.members}</div>
+						<div class="chips">{scanMembers.map((name) => <span class="pchip on">{name}</span>)}</div>
+						<svg class="bars" viewBox="0 0 236 34" preserveAspectRatio="none">
+							{scanPaperBars.map((bar) => <rect x={bar.x} y="0" width={bar.w} height="34"></rect>)}
+						</svg>
+					</div>
+				</div>
+
+				<!-- 上の黒いプリンター（PrinterBar） -->
+				<div class="lpsc-printer" data-scan-printer>
+					<i class="dot l"></i><i class="dot r"></i>
+					<i class="slot"></i>
+					<span class="slotlight"><i data-scan-sweep></i></span>
+					<span class="bloom" data-scan-bloom></span>
+				</div>
+
+			</div>
+		</div>
 		<!-- 実アプリのスプラッシュ画面（app.config.ts: 白背景 + navy-logo）。起動演出でのみ表示。
 		     スプラッシュは常に白なので、テーマ反転の影響を受けない黒文字のステータスバーを内包する -->
 	<div class="lp-phone-splash" data-phone-splash aria-hidden="true">
