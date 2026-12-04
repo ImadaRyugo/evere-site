@@ -3,7 +3,7 @@ title: Terms of Service
 description: Terms of Service for Evere App
 ---
 
-**Last Updated**: December 3, 2026
+**Last Updated**: December 5, 2026
 
 Thank you for using Evere ("the Service"). These Terms of Service ("Terms") govern your use of the Service. Please read these Terms carefully before using the Service.
 
@@ -63,6 +63,7 @@ All intellectual property rights related to the Service belong to us or the righ
 - The Service is provided "as is"
 - We make no warranties regarding accuracy, completeness, or usefulness
 - Exchange rates are obtained from third-party APIs and we do not guarantee their accuracy
+- Results of AI receipt scanning may contain errors, and we do not guarantee their accuracy. Please review the details before saving
 
 ### 6.2 Limitation of Liability
 
