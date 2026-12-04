@@ -1,12 +1,18 @@
 ---
 title: 🧰 Handy features
-description: Categories, budgets (Pro), notifications, offline (Pro), and appearance — features that make Evere more convenient day to day.
+description: Receipt scanning (AI), categories, budgets (Pro), notifications, offline (Pro), and appearance — features that make Evere more convenient day to day.
 sidebar:
   label: 🧰 Handy features
   order: 9
 ---
 
 Beyond the basics of splitting, Evere has features that improve everyday convenience.
+
+## Receipt scanning (AI)
+
+Just take a photo of a receipt, and AI reads the store name, date, amount, and items so you can add it as an expense. Receipts from your trip are read in the local currency as they are. With Pro, you can also assign each item to the people who had it.
+
+You get 3 scans a month on the Free plan and unlimited scans on Pro. For how it works, see [Scanning a receipt](/en/docs/expenses/#scanning-a-receipt).
 
 ## Categories
 
